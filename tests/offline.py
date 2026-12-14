@@ -47,7 +47,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
    t.evaluate('navigator.serviceWorker.getRegistration().then(r=>r.update()).then(()=>true)')
    with t.expect_navigation():t.click('#sw-refresh-now')
    assert 'outside-app' in t.evaluate('caches.keys()')
-  assert '2.3' in t.locator('.sidebar-footer').text_content()
+  assert '2.4' in t.locator('.sidebar-footer').text_content()
   c.set_offline(True);t.reload();t.wait_for_function("document.querySelector('#draft').value.startsWith('Offline')")
   assert t.input_value('#draft')=='Offline गीत '+mode
   if mode=='update':

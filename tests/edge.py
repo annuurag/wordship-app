@@ -21,7 +21,10 @@ with sync_playwright() as pw:
  t.set_viewport_size(dict(width=1200,height=850))
  print('mobile done')
  ev("Object.defineProperty(navigator,'clipboard',{value:{writeText:async()=>{throw Error('blocked')}}})")
- l('#draft').select_text();click('#ai-picker summary');l('#ai-task-list button').filter(has_text='Ginni').first.click()
+ l('#draft').select_text();click('#ai-picker summary');wait(100)
+ assert l('#ai-task-list button').filter(has_text='Ginni').count()==0
+ t.fill('#draft','Raat raat hai yahaan\nChand mera');l('#draft').select_text()
+ l('#ai-task-list button').filter(has_text='Ginni').first.click()
  assert ev("document.activeElement.tagName")=='INPUT'
  packet=t.input_value('#prompt-text');assert 'secret' not in packet
  t.get_by_text('Packet Copy karein',exact=False).click();l('#reply-text').wait_for()
@@ -30,7 +33,7 @@ with sync_playwright() as pw:
   t.fill('#reply-text',q);t.get_by_text('Jawaab dekhein',exact=True).click()
   assert t.get_by_text('Rai isi version par rakhein',exact=True).is_visible()==(q.startswith('{"quote":"Raat'))
   assert t.input_value('#reply-text')==q
- t.keyboard.press('Escape');assert t.input_value('#draft')=='Raat raat hai yahaan'
+ t.keyboard.press('Escape');assert t.input_value('#draft')=='Raat raat hai yahaan\nChand mera'
  print('clipboard and verification OK')
  ev("""()=>{window.getMic=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);navigator.mediaDevices.getUserMedia=async()=>{throw Error('denied')}}""")
  click('#record-voice');assert 'ijaazat' in l('#voice-status').inner_text()

@@ -931,3 +931,77 @@ test('2.3: QR is local, Drive is opt-in and backup files are append-only', () =>
   assert.ok(html.includes('autoMode=false'));
   assert.match(drive,/controller.abort\(\)/);
 });
+
+test('2.4: empty, one-line, two-line and AI-off rules apply across task entry points',()=>{
+  const ids=(draft,off=false)=>Array.from(Craft.availableTasks({draft,selection:draft,mukhda:draft,localRhymesCount:5},off),t=>t.id);
+  assert.deepEqual(ids(''),['seed-song']);
+  assert.deepEqual(ids('Raat\n  '),['seed-song','register-swap']);
+  assert.deepEqual(ids('Raat\nDin'),['critique-selection','seed-song','register-swap','antara-questions']);
+  assert.deepEqual(ids('Raat\nDin',true),[]);
+  assert(!Craft.availableTasks({draft:'Raat\nDin',mukhda:'Raat',antaras:['Din']}).some(t=>t.id==='antara-questions'));
+});
+
+test('2.4: seed packets have stable IDs, privacy and full schema at four levels in three modes',()=>{
+  const seeds='aas-paas, kaanse ka rang, toota hua patta, kaala badal, roshni ki baat';
+  const ctx={draft:'PrivateDraft',thought:'PrivateThought',selection:'Secret',songId:'here'};
+  const make=opts=>Craft.buildAIPacket('seed-song',ctx,{id:'my-id',seeds,...opts});
+  for(let level=0;level<4;level++)for(const mode of [{},{compact:true},{template:'{requestId} {kind} {seeds}\n{draft}\n{thought}\n{style}'}]){
+    const {packet,seeds:parts}=make({level,...mode});
+    assert.deepEqual(Array.from(parts,s=>s.text),seeds.split(', '));
+    assert.match(packet,/id=my-id task=seed-song/);
+    assert(packet.includes('LEVEL: '+level)&&packet.includes(Craft.seedLevels[level]));
+    assert.doesNotMatch(packet,/Private|Secret|\{draft\}|\{thought\}|\{style\}|<id>/);
+    const schema=JSON.parse(packet.split('Fill this structure: ')[1].split('\n')[0]);
+    assert.equal(schema.request,'my-id');assert.equal(schema.kind,'seed-song');
+    assert.equal(schema.ideas.length,level===3?2:3);
+  }
+  for(const template of ['','{draft}','{seeds} {kind}','{requestId} {kind} {seeds} {oops}']) assert(make({template}).error);
+  assert(make({seeds:' , \n '}).error);
+  const one=make({seeds:'बारिश, बारिश, रीत',includeDraft:true,includeThought:true});
+  assert.equal(one.script,'deva');assert.equal(one.seeds.length,3);
+  assert.match(one.packet,/PrivateDraft/);assert.match(one.packet,/PrivateThought/);
+  const masked=make({seeds:'[NAAM1], Ravi',redactions:'Ravi',direction:'Ravi',hook:'Ravi',includeStyle:true,avoidWords:'Ravi'});
+  assert.doesNotMatch(masked.packet,/Ravi/);
+  assert.match(masked.packet,/\[NAAM2\]/);
+  assert.equal(Craft.restoreNames('[NAAM1] [NAAM2]',masked.redactionMap),'[NAAM1] Ravi');
+  const match=Craft.seedMatches([{text:'raat'},{text:'raat'},{text:'aas-paas'},{text:'कांसे का रंग'}],['baraat Raat! Aas-paas','कांसे   का रंग।']);
+  assert.deepEqual(Array.from(match,x=>x.matched),[true,false,true,true]);
+});
+
+test('2.4: replies require identity, level-specific fields and complete lines',()=>{
+  const text='क'.repeat(320);
+  for(let level=0;level<=3;level++){
+    const req={id:'r',kind:'seed-song',payload:{level}};
+    const ideas=level===3?['Mukhda','Antara'].map(direction=>({direction,fragment:text+'\nb\nc\nd'})):
+      [0,1,2].map(i=>({[['question','direction','fragment'][level]]:text+i}));
+    const raw={request:req.id,kind:req.kind,ideas};
+    const read=data=>Craft.parseAIReply(JSON.stringify(data),req);
+    assert(read(raw).verified);
+    assert(JSON.stringify(read(raw).ideas).includes(text));
+    for(const bad of [{request:'other'},{kind:'review'},{request:undefined},{kind:undefined},{ideas:ideas.slice(1)},{ideas:[{},...ideas.slice(1)]}])
+      assert.equal(read({...raw,...bad}).verified,false);
+    if(level===3)assert(!read({...raw,ideas:[ideas[0],{direction:'Antara',fragment:'a\nb\nc\n '}]}).verified);
+  }
+  const old=Craft.readSeed({payload:{seeds:['raat'],language:'Devanagari',packet:'P',versionId:'v'},level:0});
+  assert.equal(old.language,'deva');assert.equal(old.payload.level,0);assert.equal(old.packet,'P');
+  assert.equal(old.payload.seeds[0].text,'raat');assert.equal(old.versionId,'v');
+  const s=Model.make({draft:text+'\n'+text});
+  Model.markLineSource(s,text,'ai-suggested',1);
+  assert.equal(Model.make(s).lineSources[0].text,text);
+  Model.syncLineSources(s,text,s.draft);assert.equal(s.lineSources.length,0);
+});
+
+test('2.4: private maps never leave the device or cause spurious recovery copies',()=>{
+  const original=Model.make({draft:'my draft',reviewRequests:[{id:'r',kind:'seed-song',redactionMap:[{name:'Secret'}],
+    payload:{seeds:[{text:'rain'}],level:0,redactMap:{token:'Secret'}}}]});
+  const backup=Model.bundle([original]);
+  assert(!JSON.stringify(backup).includes('Secret'));
+  assert(JSON.stringify(original).includes('Secret'));
+  const incoming=Model.parseBackup(backup).songs[0];
+  assert.equal(Model.importChoice(original,incoming).status,'same');
+  incoming.reviewRequests[0].rawReply='different';
+  const decision=Model.importChoice(original,incoming);
+  assert.equal(decision.status,'conflict');
+  incoming.reviewRequests[0].redactionMap=[{name:'Secret'}];
+  assert.equal(Model.importChoice(original,incoming).song.id,decision.song.id);
+});

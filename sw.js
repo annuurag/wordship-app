@@ -1,5 +1,5 @@
 // Manual release revision. Refresh the asset digest using scripts/revision.js.
-const REVISION = '32375b191892';
+const REVISION = '6c2a85e6d9c4';
 const scope = self.registration?.scope || self.location.origin + '/';
 const prefix = 'wordship:' + scope + ':';
 const CACHE_NAME = prefix + REVISION;

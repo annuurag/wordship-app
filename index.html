@@ -665,6 +665,32 @@ body.focus-mode .draft {
   #modal:has(#devices-body) #modal-title {font-size:1.15rem}
   #modal:has(#devices-body) .modal-head {gap:.35rem;flex-wrap:nowrap}
 }
+#ai-start {display:flex;align-items:center;gap:.55rem;margin:.2rem 1.35rem .65rem;background:var(--soft);color:var(--brand);border:1px solid var(--line);font-weight:600}
+#ai-start::before {content:'✧';font-size:1.3rem;line-height:1;color:var(--accent)}
+body.focus-mode #ai-start,body.focus-mode #ai-picker {display:none}
+#modal:has(.seed-panel) {width:min(39rem,96vw);max-height:92dvh;overflow:auto}
+#modal:has(.seed-panel) #modal-title {font:500 clamp(1.1rem,4vw,1.6rem)/1.25 var(--serif)}
+#modal:has(.seed-panel) #modal-body {grid-template-columns:minmax(0,1fr)}
+.seed-panel,.seed-panel * {min-width:0;max-width:100%;overflow-wrap:anywhere}
+.seed-panel .stack,.seed-panel.stack {gap:.6rem}
+.seed-panel summary {padding:.5rem 0;font-weight:600;color:var(--brand)}
+.seed-panel .seed-tabs {display:grid;gap:.3rem;grid-template-columns:repeat(4,minmax(0,1fr))}
+.seed-tabs button {font-size:.88rem;padding:.3rem .1rem}
+.seed-tabs [aria-pressed=true] {background:var(--brand);color:var(--brand-ink)}
+.seed-tools,.seed-chips {display:flex;gap:.35rem;flex-wrap:wrap}
+.seed-chips button {background:var(--soft);border-radius:1.5rem;min-height:36px;padding:.33rem .75rem;font-size:.88rem}
+.seed-chips:empty,.seed-info:empty {display:none}
+.seed-info {color:var(--accent);font-size:.93rem}
+.seed-line {white-space:pre-wrap;line-height:1.6;align-items:flex-start}
+.seed-panel .check input {flex:none}
+.seed-panel textarea[readonly] {background:var(--shell);font-size:.875rem;line-height:1.5}
+@media(max-width:500px){
+ #modal:has(.seed-panel) {padding:.8rem}
+ #modal:has(.seed-panel) .modal-head button {padding:.2rem .4rem;font-size:.8rem}
+ #modal:has(.seed-panel) .modal-head {align-items:center;gap:.3rem}
+ .seed-tabs button {font-size:.8rem}
+ #ai-start {margin-left:1rem}
+}
 </style>
 </head>
 <body>
@@ -682,7 +708,7 @@ body.focus-mode .draft {
     <div class="sidebar-footer">
       <button id="toggle-ai" type="button" aria-pressed="true">AI madad band karein</button>
       <button id="theme" type="button" aria-pressed="false">Raat mode</button>
-      <span>WORDSHIP 2.3</span>
+      <span>WORDSHIP 2.4</span>
     </div>
   </aside>
   <button id="exit-focus" type="button" class="focus-exit" hidden>✕ Focus Mode se bahar</button>
@@ -762,6 +788,7 @@ body.focus-mode .draft {
               <span id="mukhda-label" class="mukhda-label" hidden>Mukhda rakha hai</span>
               <span id="authorship-badge" class="mukhda-label" hidden></span>
             </div>
+            <button id="ai-start" type="button" hidden>AI ke liye taiyaar karein</button>
             <label for="draft" class="visually-hidden">Geet ki panktiyaan</label>
             <textarea id="draft" class="draft" placeholder="Apni pankti yahaan likhiye…" rows="10" spellcheck="false"></textarea>
             <div class="sheet-footer">
@@ -903,7 +930,7 @@ body.focus-mode .draft {
         <p class="gloss-line">Kaagaz — aapke saare rakhe hue geet, versions aur purane backups.</p>
         <div class="library-tools">
           <label for="song-search" class="visually-hidden">Geet dhoondhein</label><input id="song-search" type="search" placeholder="Geet dhoondhein…">
-          <details class="panel backup-panel"><summary>Backup aur transfer</summary><div class="panel-body stack"><button id="paper-drive" class="primary" type="button">Google Drive aur mobile</button><output id="backup-size" class="small"></output><button id="export-light">Audio ke bina backup</button><button id="export-library" type="button">Poora backup lein</button><button id="choose-backup-file" type="button" hidden>Backup file chunein</button><button id="import-file" type="button">Backup ya geet laayein</button><button id="legacy-import" type="button" hidden>Isi browser ka purana Kaagaz dekhein</button></div></details>
+          <details class="panel backup-panel"><summary>Backup aur transfer</summary><div class="panel-body stack"><p class="small">Poora backup niji hai. Ismein shabd, geet, Khayaal aur jawaab ho sakte hain. Share ke liye TXT ya PNG lein.</p><button id="paper-drive" class="primary" type="button">Google Drive aur mobile</button><output id="backup-size" class="small"></output><button id="export-light">Audio ke bina backup</button><button id="export-library" type="button">Poora backup lein</button><button id="choose-backup-file" type="button" hidden>Backup file chunein</button><button id="import-file" type="button">Backup ya geet laayein</button><button id="legacy-import" type="button" hidden>Isi browser ka purana Kaagaz dekhein</button></div></details>
           <input id="file-input" type="file" accept="application/json,.json" hidden>
         </div>
         <div id="archive-box" class="stack"></div>
@@ -950,51 +977,51 @@ const Model = (() => {
     copy.ideas = array(source.ideas).filter(isRecord).map(item => ({label: text(item.label), fragment: text(item.fragment)}));
     copy.lineSources = array(source.lineSources)
       .filter(item => isRecord(item) && typeof item.text === 'string' && ['ai-suggested', 'user-edited'].includes(item.source))
-      .map(item => ({ text: text(item.text).trim().slice(0, 300), source: item.source }))
+      .map(item => ({ text: text(item.text).trim(), source: item.source, ...(Number.isInteger(item.index)?{index:item.index}:{}) }))
       .filter(item => item.text);
     return copy;
   }
-  function markLineSource(song, snippet, tag = 'ai-suggested') {
-    if (!isRecord(song) || !['ai-suggested', 'user-edited'].includes(tag)) return [];
-    const cur = array(song.lineSources).filter(item => isRecord(item) && typeof item.text === 'string');
-    const byKey = new Map(cur.map(item => [key(item.text), { text: text(item.text).trim().slice(0, 300), source: item.source }]));
-    for (const rawLine of text(snippet).split(/\r?\n/)) {
-      const clean = rawLine.trim().slice(0, 300);
-      if (!clean) continue;
-      byKey.set(key(clean), { text: clean, source: tag });
+  function markLineSource(song, snippet, tag = 'ai-suggested', start) {
+    if(!isRecord(song)||!['ai-suggested','user-edited'].includes(tag)) return [];
+    const added=text(snippet).split(/\r?\n/);
+    const lines=text(song.draft).split(/\r?\n/);
+    const offset=Number.isInteger(start)?start:lines.lastIndexOf(added[0]);
+    const cur=array(song.lineSources);
+    if(Number.isInteger(start)) {
+      for(const entry of cur) if(entry.index>=start) entry.index+=added.length;
     }
-    song.lineSources = [...byKey.values()];
-    return song.lineSources;
+    added.forEach((line,i)=>{
+      if(line.trim()) cur.push({text:line.trim(),source:tag,...(offset>=0?{index:offset+i}:{})});
+    });
+    return song.lineSources=cur;
   }
-  function syncLineSources(song, newDraft) {
-    if (!isRecord(song) || !Array.isArray(song.lineSources) || !song.lineSources.length) return [];
-    const activeLines = text(newDraft).split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-    const activeKeys = new Map(activeLines.map(l => [key(l), l]));
-    const matchedActive = new Set();
-    const next = [];
-    for (const entry of song.lineSources) {
-      if (!isRecord(entry) || !entry.text) continue;
-      const k = key(entry.text);
-      if (activeKeys.has(k)) {
-        next.push({ text: activeKeys.get(k).slice(0, 300), source: entry.source });
-        matchedActive.add(k);
-        continue;
+  function syncLineSources(song, newDraft, priorDraft) {
+    if (!array(song?.lineSources).length) return [];
+    const lines=text(newDraft).split(/\r?\n/).map(l=>l.trim());
+    const before=text(priorDraft).split(/\r?\n/).map(l=>l.trim());
+    let left=0,right=0;
+    while(left<Math.min(before.length,lines.length)&&before[left]===lines[left]) left++;
+    while(right<Math.min(before.length,lines.length)-left&&before.at(-right-1)===lines.at(-right-1)) right++;
+    const used=new Set(), next=[];
+    for(const entry of song.lineSources) {
+      const k=key(entry.text);
+      let index=entry.index;
+      if(Number.isInteger(index)&&typeof priorDraft==='string') {
+        if(index>=before.length-right) index+=lines.length-before.length;
+        else if(index>=left&&index>=lines.length-right) continue;
       }
-      const oldWords = new Set(k.split(/\s+/).filter(w => w.length >= 2));
-      const candidate = activeLines.find(line => {
-        const lk = key(line);
-        if (matchedActive.has(lk)) return false;
-        const hits = lk.split(/\s+/).filter(w => oldWords.has(w)).length;
-        return hits >= 2 || (k.length >= 6 && lk.startsWith(k.slice(0, 6)));
-      });
-      if (candidate) {
-        matchedActive.add(key(candidate));
-        next.push({ text: candidate.slice(0, 300), source: 'user-edited' });
-      }
+      if(!Number.isInteger(index)) index=lines.findIndex((l,i)=>!used.has(i)&&key(l)===k);
+      if(index<0||used.has(index)||!lines[index]) continue;
+      const candidate=key(lines[index]);
+      const same=candidate===k;
+      if(!same && !candidate.startsWith(k.slice(0,6)) &&
+          candidate.split(/\s+/).filter(w=>w.length>=2&&k.split(/\s+/).includes(w)).length<2) continue;
+      used.add(index);
+      next.push({text:lines[index],source:same?entry.source:'user-edited',index});
     }
-    song.lineSources = next;
-    return next;
+    return song.lineSources=next;
   }
+
   function voiceMemoFrom(item) {
     if (!isRecord(item)) return null;
     const audio = text(item.audio || item.dataUrl || item.dataURL || item.data);
@@ -1163,14 +1190,33 @@ const Model = (() => {
     }
     throw Error('Is backup ka format is build mein khul nahi saka.');
   }
+  // Portable data never carries a local name lookup. Use the same projection
+  // for import equality and recovery IDs, leaving local save equality alone.
+  function portableRequest(req) {
+    const copy={...req};
+    if(isRecord(req.payload)) copy.payload={...req.payload};
+    for(const part of [copy,copy.payload]) if(isRecord(part)) {
+      delete part.redactionMap;
+      delete part.redactMap;
+    }
+    return copy;
+  }
+  function portableSong(s) {
+    return {...s,reviewRequests:array(s.reviewRequests).map(portableRequest)};
+  }
+  function importKey(s) {
+    return JSON.stringify([snapshot(s),s.versions,s.reviews,array(s.reviewRequests).map(portableRequest),
+      s.voiceMemos,s.legacy,s.workshop],(_,v)=>isRecord(v)
+        ? Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])) : v);
+  }
   function bundle(songs, words = [], archives = [], kind = 'library') {
-    return { app: 'WORDSHIP', format: 'wordship-2', kind, exported: now(), songs, words, archives };
+    return { app: 'WORDSHIP', format: 'wordship-2', kind, exported: now(), songs:songs.map(portableSong), words, archives };
   }
   function importChoice(stored, incoming) {
     if (!stored) return { song: {...incoming, revision: 1, lastToken: ''}, status: 'added' };
-    if (equivalent(make(stored), incoming)) return { song: stored, status: 'same' };
+    if (importKey(make(stored))===importKey(incoming)) return { song: stored, status: 'same' };
     const identity = incoming.originId || incoming.id;
-    const signature = hash(JSON.stringify([snapshot(incoming), incoming.versions, incoming.reviews, incoming.reviewRequests, incoming.voiceMemos, incoming.legacy, incoming.workshop]));
+    const signature = hash(importKey(incoming));
     return { song: {
       ...incoming, id: identity + '-import-' + signature,
       originId: identity, conflictOf: incoming.id, revision: 1, lastToken: ''
@@ -2035,7 +2081,7 @@ const Craft = (() => {
         if (!Model.isRecord(item)) return null;
         const direction = clip(item.direction || item.word || item.label || item.title || ('Vikalp ' + (idx + 1)), 140);
         const question = clip(item.question || item.sawaal || item.meaning || item.arth || item.feel || item.note || '', 500);
-        const fragment = clip(item.fragment || item.line || item.tukda || item.converted || item.text || '', 260);
+        const fragment = Model.text(item.fragment || item.line || item.tukda || item.converted || item.text).trim();
         return (question || fragment || clip(item.direction || item.word || item.label || '', 140)) ? { direction, question, fragment } : null;
       }).filter(Boolean);
       if (ideas.length) {
@@ -2101,6 +2147,7 @@ const Craft = (() => {
     return ideas.length ? { ideas } : null;
   }
   function parseAIReply(rawText, requestOrKind = 'ideas') {
+    if(requestOrKind?.kind==='seed-song') return seedReply(Model.text(rawText),requestOrKind);
     const parsed = readAIReply(rawText,requestOrKind);
     const req = Model.isRecord(requestOrKind) ? requestOrKind : null;
     const source = req?.payload?.passage || req?.payload?.draft || req?.payload?.thought || '';
@@ -2172,6 +2219,8 @@ const Craft = (() => {
   const PROJECT_SETUP_TEXT = [
     'WORDSHIP — Project / Gem Instructions',
     'Role: Tum mere Hindi/Hinglish geet-lekhan sahayak ho.',
+    'seed-song: Follow the level and exact JSON in the packet including request and kind. Level 3 asks for four lines each of Mukhda and Antara. Never return a note in place of JSON.',
+    'Baaki kaamon ke liye:',
     '1. Poora geet ya antara kabhi mat likho, jab tak LEVEL 3 ka draft sketch na maanga gaya ho.',
     '2. FACTS block mein jo matra, syllable, radif aur rhyme tail gin kar diye hain, unhe sahi maano.',
     '3. Writer ki lipi (Roman ya Devanagari) aur bolchaal ka andaaz mat badlo.',
@@ -2240,7 +2289,7 @@ const Craft = (() => {
     const unknown = [...new Set(matches.filter(name => !ALLOWED_PLACEHOLDERS.includes(name)))];
     return { valid: unknown.length === 0, unknown };
   }
-  function redactNames(inputText, namesInput) {
+  function redactNames(inputText, namesInput, reserved='') {
     const raw = Model.text(inputText);
     const list = (Array.isArray(namesInput) ? namesInput : Model.text(namesInput).split(/[\r\n,;]+/))
       .map(s => String(s || '').trim()).filter(Boolean);
@@ -2248,8 +2297,10 @@ const Craft = (() => {
     if (!unique.length) return { text: raw, map: [] };
     let out = raw;
     const map = [];
-    unique.forEach((name, idx) => {
-      const token = '[NAAM' + (idx + 1) + ']';
+    let n=0;
+    unique.forEach(name => {
+      let token;
+      do { token='[NAAM'+(++n)+']'; } while(raw.includes(token)||reserved.includes(token));
       const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const re = new RegExp('(?<![\\p{L}\\p{M}\\p{N}])' + escaped + '(?![\\p{L}\\p{M}\\p{N}])', 'giu');
       if (re.test(out)) {
@@ -2398,15 +2449,120 @@ const Craft = (() => {
 
     return tasks;
   }
+  const seedTask = {id:'seed-song',label:'Shabdon se geet'};
+  const seedLevels = [
+    'Sirf 3 alag sawaal jo drishya kholein. Har idea mein question bharein.',
+    '3 alag rachnaatmak dishaayein. Har idea mein direction bharein.',
+    '3 alag, ek-ek pankti ke hook dein. Har idea mein fragment bharein.',
+    'Pehle Mukhda, phir Antara. Har fragment mein theek chaar panktiyaan, JSON mein \\n se alag. Dono hisson mein milkar sabhi shabd swabhaavik tareeke se rakhein.'
+  ];
+  const seedTemplate = 'Request {requestId} · {kind}\nShabd: {seeds}\nDraft: {draft}\nKhayaal: {thought}\nStyle: {style}';
+  function availableTasks(ctx, off=false) {
+    if (off) return [];
+    const count=Model.text(ctx.draft).split(/\r?\n/).filter(l=>l.trim()).length;
+    const tasks=aiTasksFor(ctx).filter(t=>count>=2 || !['antara-questions','critique-selection','review'].includes(t.id));
+    return [...tasks.filter(t=>t.id==='critique-selection'),seedTask,...tasks.filter(t=>t.id!=='critique-selection')];
+  }
+  function splitSeeds(input) {
+    return (Array.isArray(input) ? input : Model.text(input).split(/[,\r\n]+/))
+      .map(s=>Model.text(typeof s==='string'?s:s?.text).trim()).filter(Boolean);
+  }
+  function readSeed(record) {
+    const p=record.payload||{};
+    const language=String(record.language||p.language||'roman').toLowerCase();
+    return {...record,versionId:Object.hasOwn(record,'versionId')?record.versionId:p.versionId??null,
+      language:['deva','devanagari'].includes(language)?'deva':'roman',packet:record.packet??p.packet??'',
+      payload:{...p,level:p.level??record.level??1,seeds:Model.array(p.seeds).map(x=>({
+        matched:false,likely:false,confirmed:false,...(typeof x==='string'?{text:x}:x)
+      })).filter(x=>Model.text(x.text).trim())}};
+  }
+  function seedPacket(ctx,opts,reqId) {
+    const level=Number(opts.level??1), seeds=splitSeeds(opts.seeds);
+    const script=['roman','deva'].includes(opts.script)?opts.script:/[\u0900-\u097f]/u.test(seeds.join(' '))?'deva':'roman';
+    const invalid=error=>({id:reqId,error,packet:'',script});
+    if (!seeds.length) return invalid('Kam se kam ek shabd ya vaakya likhein.');
+    if (!Number.isInteger(level)||!seedLevels[level]) return invalid('Madad ka level chunein.');
+    const tpl=opts.template??seedTemplate;
+    const values={seeds:JSON.stringify(seeds),requestId:reqId,kind:seedTask.id,
+      draft:opts.includeDraft?Model.text(ctx.draft).trim():'',
+      thought:opts.includeThought?Model.text(ctx.thought).trim():'',style:''};
+    if (opts.includeStyle) {
+      const memory=styleMemory(Model.array(opts.songs).filter(s=>s.id!==ctx.songId && s.draft!==ctx.draft),opts.avoidWords);
+      if (memory.frequentWords.length||memory.favouriteEndings.length||memory.avoidWords.length)
+        values.style=JSON.stringify(memory);
+    }
+    const missing=['seeds','requestId','kind'].filter(k=>!tpl.includes('{'+k+'}')||!values[k]);
+    if (missing.length) return invalid('Template mein zaroori hai: '+missing.map(k=>'{'+k+'}').join(', '));
+    const token=/\{([a-zA-Z0-9_-]+)\}/g;
+    const unknown=[...tpl.matchAll(token)].find(m=>!Object.hasOwn(values,m[1]));
+    if (unknown) return invalid('Anjaan placeholder: '+unknown[0]);
+    const lines=tpl.split(/\r?\n/).map(line=>{
+      const keys=[...line.matchAll(token)].map(m=>m[1]);
+      if (keys.length && keys.every(k=>!values[k])) return '';
+      return line.replace(token,(_,k)=>values[k]);
+    }).filter(l=>l.trim());
+    for(const key of ['draft','thought','style']) {
+      if(values[key]&&!tpl.includes('{'+key+'}')) lines.push(key+': '+values[key]);
+    }
+    if(opts.direction?.trim()) lines.push('Disha: '+opts.direction.trim());
+    if(opts.hook?.trim()) lines.push('Hook: '+opts.hook.trim());
+    const masked=redactNames(lines.join('\n'),opts.redactions);
+    const ideas=level===3 ? ['Mukhda','Antara'].map(direction=>({direction,question:'',fragment:'1\n2\n3\n4'}))
+      : Array.from({length:3},()=>({direction:'',question:'',fragment:''}));
+    const packet=['[WORDSHIP-REQUEST id='+reqId+' task=seed-song]',
+      opts.compact?'':'Hindi/Hinglish geet likhne mein madad karein. Shabdon ko saamagri samjhein.',
+      'LEVEL: '+level+'   SCRIPT: '+(script==='roman'?'Roman Hindi':'Devanagari Hindi'),
+      seedLevels[level], masked.text,
+      'REPLY FORMAT: valid JSON only. Fill this structure: '+JSON.stringify({request:reqId,kind:seedTask.id,ideas}),
+      '[/WORDSHIP-REQUEST]'].filter(Boolean).join('\n').replace(/\r\n?/g,'\n');
+    return {packet,id:reqId,taskId:seedTask.id,level,script,redactionMap:masked.map,
+      seeds:seeds.map(text=>({text,matched:false,likely:false,confirmed:false}))};
+  }
+  function seedReply(raw,request) {
+    const fail=warning=>({ok:false,verified:false,warning,raw,ideas:[],fallback:true});
+    let data;
+    try { data=JSON.parse(raw.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i,'$1')); }
+    catch {return fail('JSON poora nahi mila. Mool jawaab sudhaarein ya note rakhein.');}
+    if(!request.id||data?.request!==request.id||data?.kind!=='seed-song') return fail('Request ID ya kaam ka naam nahi mila. Pehchaan jaanchein.');
+    const level=readSeed(request).payload.level;
+    const ideas=data.ideas;
+    const field=['question','direction','fragment','fragment'][level];
+    if(!field||!Array.isArray(ideas)||ideas.length!==(level===3?2:3)||ideas.some(item=>
+      !Model.isRecord(item)||!Model.text(item[field]).trim()||
+      ['direction','fragment','question'].some(k=>k in item&&typeof item[k]!=='string')))
+      return fail('Is level ka jawaab adhoora hai. '+seedLevels[level]);
+    if(level<3 && new Set(ideas.map(i=>i[field].trim().toLowerCase())).size!==3) return fail('Teen alag vikalp chahiye.');
+    if(level>=2 && ideas.some((i,n)=>i.fragment.trim().split(/\r?\n/).filter(l=>l.trim()).length!==(level===3?4:1)
+       || (level===3 && i.direction!==['Mukhda','Antara'][n]))) return fail(seedLevels[level]);
+    return {ok:true,verified:true,kind:'seed-song',ideas,raw};
+  }
+  function seedMatches(seeds,lines) {
+    const norm=s=>s.normalize('NFC').toLowerCase().replace(/\s+/gu,' ').trim();
+    const words=s=>norm(s).match(/[\p{L}\p{M}\p{N}]+(?:-[\p{L}\p{M}\p{N}]+)*/gu)||[];
+    const parts=lines.map(words), taken=new Set();
+    return seeds.map(s=>{
+      const target=words(s.text);
+      const matched=target.length>0 && parts.some((row,n)=>row.some((w,j)=>{
+        const key=JSON.stringify([target,n,j]);
+        if(w!==target[0]||taken.has(key)||!target.every((t,i)=>t===row[j+i])) return false;
+        taken.add(key);return true;
+      }));
+      const likely=!matched && target.length>0 && parts.some(row=>row.some(w=>target.some(t=>t.length>3&&w!==t&&(w.startsWith(t)||t.startsWith(w)))));
+      return {...s,matched,likely};
+    });
+  }
   function buildAIPacket(taskId, ctx = {}, opts = {}) {
     const reqId = opts.id || Model.id();
+    if(taskId===seedTask.id) return seedPacket(ctx,opts,reqId);
+    const reserved=[ctx.draft,ctx.selection,ctx.thought,opts.template,opts.selection,opts.draft,opts.thought,opts.avoidWords].join(' ');
+    const redact=v=>redactNames(v,opts.redactions,reserved);
     // Recompute derived facts from the permitted inputs, never from the full editor.
     const sel = opts.includeSelection === false ? '' : opts.selection ?? ctx.selection ?? '';
     const draft = opts.includeDraft ? opts.draft ?? ctx.draft ?? '' : '';
     const thought = opts.includeThought ? opts.thought ?? ctx.thought : '';
     const derivedMap = new Map();
     const clean = value => {
-      const safe = redactNames(value,opts.redactions);
+      const safe = redact(value);
       safe.map.forEach(item=>derivedMap.set(item.token,item));
       return safe.text;
     };
@@ -2420,9 +2576,9 @@ const Craft = (() => {
     const task = tasks.find(t => t.id === taskId) || { ...SECTION5_TASKS[taskId], facts: [] };
     if (!task.id) throw Error('Unknown Section 5.2 task: ' + taskId);
     const level = Math.max(0, Math.min(3, Math.trunc(Number(opts.level ?? 1) || 0)));
-    const selRed = redactNames(sel, opts.redactions);
-    const draftRed = redactNames(draft, opts.redactions);
-    const thoughtRed = redactNames(thought, opts.redactions);
+    const selRed = redact(sel);
+    const draftRed = redact(draft);
+    const thoughtRed = redact(thought);
     const userText = selRed.text || draftRed.text || thoughtRed.text || '';
     const factsList = [...Model.array(task.facts)];
     if (opts.includeStyle) {
@@ -2452,7 +2608,7 @@ const Craft = (() => {
         level: String(level),
         script
       };
-      body = Model.text(opts.template).replace(/\{([a-zA-Z0-9_-]+)\}/g, (m, k) => Object.hasOwn(vars, k) ? vars[k] : m);
+      body = Model.text(opts.template).replaceAll(task.replySchema,task.replySchema.replace('<id>',reqId)).replace(/\{([a-zA-Z0-9_-]+)\}/g, (m, k) => Object.hasOwn(vars, k) ? vars[k] : m);
     } else {
       const lines = [];
       if (!opts.compact) {
@@ -2474,7 +2630,10 @@ const Craft = (() => {
       }
       body = lines.join('\n');
     }
-    const final = redactNames(body, opts.redactions);
+    const required=['EXPECTED: '+task.expect,'REPLY FORMAT: valid JSON only: '+task.replySchema.replace('<id>',reqId),
+      'SCRIPT: '+script+'   LEVEL: '+level,selRed.text,draftRed.text,thoughtRed.text];
+    for(const value of required) if(value&&!body.includes(value)) body+='\n'+value;
+    const final = redact(body);
     const combinedMap = [...selRed.map,...draftRed.map,...thoughtRed.map,...derivedMap.values(),...final.map]
       .filter((entry,i,all) => final.text.includes(entry.token) && i===all.findIndex(x=>x.token===entry.token));
     body = final.text;
@@ -2482,6 +2641,7 @@ const Craft = (() => {
     return { id: reqId, taskId: task.id, packet, redactionMap: combinedMap, facts: factsList, level, script };
   }
   return { moods, ideas, antara, words, finalWord, detectRadif, compareRhyme, matchRhymeWord, rhymes, songEndWords, parseKoshImport, meter, prompt, parseAIReply, parseReply: parseAIReply,
+    seedTask,seedTemplate,seedLevels,splitSeeds,readSeed,seedMatches,availableTasks,
     SECTION5_TASKS, ALLOWED_PLACEHOLDERS, DEFAULT_TEMPLATES, PROJECT_SETUP_TEXT, validateTemplate, redactNames, restoreNames, styleMemory, aiTasksFor, buildAIPacket };
 })();
 
@@ -6837,9 +6997,10 @@ host.ready({
     if (!material) return;
     const editor = $('draft');
     const result = Model.adoptLine(editor.value,editor.selectionEnd,material);
+    const before=song.draft;
     song.draft = result.value;
-    if (sourceTag) Model.markLineSource(song, material, sourceTag);
-    else Model.syncLineSources(song, song.draft);
+    if (sourceTag) Model.markLineSource(song, material, sourceTag,result.value.slice(0,result.cursor-material.length).split('\n').length-1);
+    else Model.syncLineSources(song, song.draft,before);
     editor.value = result.value;
     editor.focus();
     editor.setSelectionRange(result.cursor,result.cursor);
@@ -7514,11 +7675,409 @@ host.ready({
       songs: savedSongsCache
     };
   }
+  const offKey='wordship-2:aiOff';
+  let aiSession=false,seedGuard=null,aiOpener=null,seedHistory=false;
+  function beginAI() {
+    if(!aiSession) aiOpener=document.activeElement;
+    aiSession=true;
+  }
+  function updateOff(value) {
+    aiSettings.disabled=value;
+    syncAI();refreshAIPicker();
+    if(value && aiSession && $('modal').open) {
+      if(seedGuard) {
+        for(const el of document.querySelectorAll('.seed-panel button,.seed-panel textarea'))el.disabled=true;
+        seedGuard(true);
+      }
+      else $('modal').close();
+    }
+  }
+  async function toggleAI() {
+    const disabled=!aiSettings.disabled;
+    updateOff(disabled);
+    try {
+      await Storage.put('meta',{...aiSettings});
+      localStorage.setItem(offKey,disabled?'1':'0');
+    } catch { notice('AI ki pasand is tab mein hai. Storage mein save nahi ho saki.'); }
+  }
+  window.addEventListener('storage',async event=>{
+    if(event.key!==offKey)return;
+    let setting;
+    try { setting=await Storage.read('meta','ai-settings'); } catch {}
+    updateOff(setting?.disabled??(event.newValue==='1'));
+  });
+  function mapKey(request) {return 'ai-map:'+JSON.stringify([song.id,request.id]);}
+  async function storeNames(request,map) {
+    if(!map?.length)return;
+    try {await Storage.put('meta',{id:mapKey(request),map});}
+    catch {notice('Naam is device par save nahi hue. Jawaab mein token rahenge.');}
+  }
+  async function namesFor(request) {
+    const p=request.payload||{};
+    const legacy=request.redactionMap||request.redactMap||p.redactionMap||p.redactMap;
+    if(Array.isArray(legacy))return legacy;
+    if(Model.isRecord(legacy))return Object.entries(legacy).map(([token,name])=>({token,name}));
+    try{return (await Storage.read('meta',mapKey(request)))?.map||[];}catch{return [];}
+  }
+  function newSeedScreen(title) {
+    beginAI();
+    if(!seedHistory) {
+      history.pushState({wordshipSeeds:true},'');
+      seedHistory=true;
+    }
+    if(!$('modal').open)openModal(title);
+    $('modal-title').textContent=title;
+    $('modal-body').replaceChildren();
+    $('modal').scrollTop=0;
+    notice('','modal-note');
+    const panel=node('div','','seed-panel stack');
+    $('modal-body').append(panel);
+    seedGuard=null;
+    return panel;
+  }
+  function leaveSeed() {
+    seedGuard=null;
+    $('modal').close();
+  }
+  window.addEventListener('popstate',()=>{
+    if(!seedHistory||!$('modal').open)return;
+    seedHistory=false;
+    if(seedGuard) {
+      history.pushState({wordshipSeeds:true},'');
+      seedHistory=true;
+      seedGuard();
+    } else leaveSeed();
+  });
+  function askBeforeExit(panel,question,save) {
+    if($('seed-discard'))return;
+    const box=node('div','','item stack');
+    box.id='seed-discard';
+    box.append(node('h3',question));
+    if(save) box.append(button('Khayaal mein jodein',async event=>{
+      event.currentTarget.disabled=true;
+      if(await save())leaveSeed();
+      else {
+        event.currentTarget.disabled=false;
+        event.currentTarget.textContent='Dobara save karein';
+      }
+    },'primary'));
+    box.append(button('Chhod dein',leaveSeed));
+    if(!aiSettings.disabled)box.append(button('Vaapas',()=>{
+      box.remove();panel.hidden=false;panel.querySelector('textarea')?.focus();
+    }));
+    panel.hidden=true;
+    $('modal-body').append(box);
+    box.querySelector('button').focus();
+  }
+  function seedDialog(state={}) {
+    if(aiSettings.disabled)return;
+    const ctx=aiContextNow(), owner=song;
+    const previous=state.previous;
+    const previousOptions=state.options||{};
+    const panel=newSeedScreen('Shabdon se geet');
+    const mode=node('div','','seed-tools');
+    const tasks=Craft.availableTasks(ctx).filter(t=>t.id!==Craft.seedTask.id);
+    const initial=state.seeds||'';
+    const seeds=node('textarea');seeds.id='seed-input';seeds.rows=3;
+    seeds.placeholder='aas-paas, kaanse ka rang, toota hua patta…';
+    seeds.value=initial;
+    const chips=node('div','','seed-chips');
+    const direction=node('input'),hook=node('input');
+    direction.id='seed-direction';hook.id='seed-hook';
+    direction.value=state.direction||'';hook.value=state.hook||'';
+    const names=node('input');names.id='seed-private';names.value=state.names??aiSettings.redactions??'';
+    const language=node('select');language.id='seed-script';
+    for(const [v,l] of [['auto','Mool jaisi'],['roman','Roman Hindi'],['deva','Devanagari']])language.add(new Option(l,v));
+    language.value=state.script||'auto';
+    const draft=checkbox('Poora draft'),thought=checkbox('Mera khayaal'),style=checkbox('Mera style aur avoid list');
+    draft.input.disabled=!ctx.draft.trim();thought.input.disabled=!ctx.thought.trim();
+    const compact=checkbox('Compact',!!previousOptions.compact);
+    draft.input.checked=!!previousOptions.includeDraft&&!draft.input.disabled;
+    thought.input.checked=!!previousOptions.includeThought&&!thought.input.disabled;
+    style.input.checked=!!previousOptions.includeStyle;
+    const template=node('textarea');template.rows=5;template.id='seed-template';
+    template.value=previousOptions.template??aiTemplates.templates['seed-song']??Craft.seedTemplate;
+    const options=node('details','','item');
+    options.append(node('summary','Sandarbh, privacy aur template'));
+    const inside=node('div','','stack');
+    inside.append(draft.wrap,thought.wrap,style.wrap,field('Naam chhupaayein · comma se alag',names),
+      compact.wrap,field('Apna template',template),node('p','Zaroori — {seeds}, {requestId}, {kind}. Vaikalpik — {draft}, {thought}, {style}.','small'),
+      button('Mool template',()=>{template.value=Craft.seedTemplate;refresh();}),
+      button('Template save karein',async()=>{
+        if(!built?.packet)return;
+        aiTemplates.templates['seed-song']=template.value;
+        try{await Storage.put('meta',aiTemplates);message.textContent='Template save hua.';}
+        catch{message.textContent='Template save nahi hua.';}
+      }));
+    options.append(inside);
+    let level=state.level??1,requestId=Model.id(),built,appended=false,busy=false;
+    const tabs=node('div','','seed-tabs');
+    tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Madad ka level');
+    const hint=node('p','','small'),message=node('p','','seed-info');
+    message.setAttribute('role','status');
+    const preview=node('textarea');preview.id='prompt-text';preview.readOnly=true;preview.rows=7;
+    const copy=button('Prompt copy karein',()=>commit(false),'primary');
+    copy.id='seed-copy';
+    const manual=button('Maine copy kar liya',()=>commit(true));manual.hidden=true;
+    const inputs=()=>({seeds:seeds.value,direction:direction.value,hook:hook.value,level,script:language.value,names:names.value});
+    const dirty=()=>Boolean((seeds.value.trim()||direction.value.trim()||hook.value.trim())&&
+      (!previous||previous.packet!==built?.packet||previous.id!==built?.id));
+    const otherTask=fn=>{
+      if(dirty()&&!confirm('In shabdon ko chhodkar doosra kaam kholein?'))return;
+      seedGuard=null;dialogScreens.length=0;
+      fn();
+      dialogScreens.length=0;
+    };
+    for(const t of tasks)mode.append(button(t.label,()=>otherTask(()=>openTaskBridge(t.id)),'quiet'));
+    if(song.reviewRequests.length||song.reviews.length)mode.append(button('Pichhle jawaab',()=>otherTask(reviewHistory),'quiet'));
+    const more=node('details');
+    more.append(node('summary','Aur AI kaam'),mode);
+    more.hidden=!mode.children.length;
+    if(tasks[0]?.id==='critique-selection')more.open=true;
+    panel.append(more,field('Shabd ya vaakya · comma ya nayi line se alag',seeds),chips);
+    if(ctx.selection)panel.append(button('Chayan se shabd lein',()=>{
+      seeds.value=[seeds.value,ctx.selection].filter(Boolean).join('\n');refresh();
+    }));
+    ['Sawaal','Disha','Hook','Geet'].forEach((label,i)=>{
+      const tab=button((i)+' · '+label,()=>{level=i;refresh();});
+      tab.dataset.level=i;tabs.append(tab);
+    });
+    const summary=node('p','','small');
+    const details=node('details');
+    details.open=Boolean(state.direction||state.hook);
+    details.append(node('summary','Disha aur hook · vaikalpik'),field('Disha ya drishya',direction),field('Hook',hook));
+    direction.addEventListener('change',()=>{
+      if(hook.value&&!confirm('Badli disha ke saath yahi hook rakhein?'))hook.value='';
+      refresh();
+    });
+    panel.append(tabs,hint,details,field('Jawaab ki lipi',language),options,summary,
+      field('Prompt · yahi text copy hoga',preview),message,copy,manual,
+      node('p','Apne AI mein paste karein. Jawaab vaapas yahaan laayein. App khud kuchh nahi bhejta.','small'));
+    function refresh() {
+      if(busy)return;
+      const list=Craft.splitSeeds(seeds.value);
+      chips.replaceChildren();
+      list.forEach((text,i)=>{
+        const chip=button(text+' ×',()=>{list.splice(i,1);seeds.value=list.join(', ');refresh();seeds.focus();});
+        chip.setAttribute('aria-label',text+' hataayein');chips.append(chip);
+      });
+      [...tabs.children].forEach((tab,i)=>tab.setAttribute('aria-pressed',String(level===i)));
+      hint.textContent=['Teen sawaal jo drishya kholein.','Teen alag dishaayein. Pehle ek soch chunein.','Teen chhote hook, ek-ek pankti.','Chaar panktiyon ka mukhda aur chaar ka antara.'][level];
+      const opts={...inputs(),redactions:names.value,
+        includeDraft:draft.input.checked,includeThought:thought.input.checked,includeStyle:style.input.checked,
+        songs:savedSongsCache,avoidWords:aiSettings.avoidWords,compact:compact.input.checked,template:template.value};
+      const candidate=previous&&Craft.buildAIPacket('seed-song',ctx,{...opts,id:previous.id});
+      const reuse=previous&&candidate.packet===previous.packet&&JSON.stringify(candidate.seeds?.map(s=>s.text))===
+        JSON.stringify(Craft.splitSeeds(previous.payload?.seeds));
+      built=reuse?candidate:Craft.buildAIPacket('seed-song',ctx,{...opts,id:requestId});
+      preview.value=built.packet;
+      summary.textContent=list.length+' shabd / vaakya · '+(built.script==='deva'?'Devanagari':'Roman Hindi')+
+        (new Set(list).size!==list.length?' · Dohraav rakha hai':'')+(built.redactionMap?.length?' · Naam chhupaaye hain':'');
+      message.textContent=built.error||'';
+      copy.disabled=!built.packet||aiSettings.disabled;
+      manual.hidden=true;
+    }
+    seedGuard=()=>{
+      if(busy)return;
+      if(!dirty())return leaveSeed();
+      askBeforeExit(panel,'Seeds save karein?',async()=>{
+        if(owner!==song)return false;
+        if(!appended){
+          song.thought=[song.thought,seeds.value.trim(),direction.value.trim(),hook.value.trim()].filter(Boolean).join('\n');
+          $('thought').value=song.thought;appended=true;schedule();
+        }
+        return flush();
+      });
+    };
+    async function commit(byHand) {
+      if(busy||owner!==song||!built.packet||aiSettings.disabled||!panel.isConnected)return;
+      busy=true;
+      const snapshot=built;
+      const controls=[...panel.querySelectorAll('input,select,textarea,button')].filter(c=>!c.disabled);
+      const lock=v=>controls.forEach(c=>c.disabled=v);
+      lock(true);
+      if(!byHand)try{await navigator.clipboard.writeText(snapshot.packet);}
+      catch {
+        busy=false;lock(false);manual.hidden=false;
+        message.textContent='Clipboard band hai. Chuna hua prompt khud copy karein, phir pushti karein.';
+        preview.focus();preview.select();return;
+      }
+      if(owner!==song||aiSettings.disabled||!panel.isConnected||!$('modal').open){busy=false;leaveSeed();return;}
+      const options={compact:compact.input.checked,template:template.value,includeDraft:draft.input.checked,
+        includeThought:thought.input.checked,includeStyle:style.input.checked};
+      if(previous&&snapshot.id===previous.id){
+        busy=false;seedResponse(previous,snapshot.redactionMap,{...inputs(),options});return;
+      }
+      const req={id:requestId,kind:'seed-song',created:Model.now(),confirmed:false,language:snapshot.script,
+        versionId:song.draft.trim()?Model.checkpoint(song).id:null,packet:snapshot.packet,
+        payload:{level,seeds:snapshot.seeds},rawReply:''};
+      song.reviewRequests.push(req);
+      schedule();
+      await storeNames(req,snapshot.redactionMap);
+      const saved=await flush();
+      busy=false;
+      if(!panel.isConnected||!$('modal').open||owner!==song||aiSettings.disabled)return leaveSeed();
+      seedGuard=null;
+      seedResponse(req,snapshot.redactionMap,{...inputs(),options},saved);
+    }
+    panel.addEventListener('input',refresh);
+    refresh();seeds.focus();
+  }
+  function seedResponse(req,map,state={},saved=true) {
+    if(aiSettings.disabled)return;
+    const owner=song;
+    const panel=newSeedScreen('AI ka jawaab');
+    const normalized=Craft.readSeed(req),level=normalized.payload.level;
+    const words=normalized.payload.seeds;
+    const prompt=node('textarea');prompt.readOnly=true;prompt.rows=5;prompt.id='prompt-text';prompt.value=normalized.packet;
+    const reply=node('textarea');reply.rows=6;reply.id='reply-text';reply.value=req.rawReply||'';
+    reply.placeholder='AI ka poora JSON yahaan paste karein…';
+    const feedback=node('p','','seed-info');feedback.setAttribute('role','status');
+    const result=node('div','','stack');
+    const saveStatus=node('p','','small');
+    const retry=button('Dobara save karein',async()=>{
+      const ok=await flush();status(ok);
+      if(ok)feedback.textContent='Browser mein save ho gaya.';
+    });
+    function status(ok) {
+      retry.hidden=ok;
+      saveStatus.textContent=ok?'':'Browser mein save baaki hai. Isi request ko dobara save karein.';
+    }
+    status(saved);
+    const redo=button('Prompt phir copy karein',async()=>{
+      if(aiSettings.disabled)return;
+      try {await navigator.clipboard.writeText(prompt.value);feedback.textContent='Copy ho gaya.';}
+      catch {prompt.focus();prompt.select();feedback.textContent='Chuna hua text khud copy karein.';}
+    });
+    const back=(changes={})=>seedDialog({seeds:words.map(x=>x.text).join(', '),script:normalized.language,
+      level,...state,...changes,previous:req});
+    const reform=button('Shabd ya level badlein',()=>back());
+    const exportRaw=button('Mool jawaab TXT mein lein',()=>downloadText('WORDSHIP-jawaab.txt',reply.value));
+    exportRaw.hidden=true;
+    const count=()=>new TextEncoder().encode(reply.value).length;
+    const verify=button('Jawaab dekhein',check,'primary');verify.id='seed-check';
+    panel.append(node('p',(state.seeds?'Prompt copy hua. ':'')+'Apne AI mein paste karein, phir uska jawaab yahaan laayein.','small'),
+      saveStatus,retry,field('Prompt · Level '+level,prompt),redo,field('Mool jawaab',reply),feedback,exportRaw,verify,result,reform);
+    reply.addEventListener('input',()=>{
+      result.replaceChildren();
+      const bytes=count(),over=bytes>50000;
+      verify.disabled=reform.disabled=over;
+      exportRaw.hidden=!over;
+      feedback.textContent=over?bytes+' bytes · 50 KB se zyada. Naya jawaab save nahi hua. Chhota karein ya TXT lein.':'';
+      seedGuard=over?()=>askBeforeExit(panel,'Bina save kiya jawaab chhod dein?'):null;
+      if(over)return;
+      req.rawReply=reply.value;req.confirmed=false;
+      req.payload={...normalized.payload,seeds:words.map(w=>({text:w.text,matched:false,likely:false,confirmed:false}))};
+      schedule();flush().then(status);
+    });
+    function check() {
+      result.replaceChildren();
+      if(aiSettings.disabled||owner!==song||count()>50000)return;
+      const parsed=Craft.parseAIReply(reply.value,req);
+      const restore=v=>Craft.restoreNames(v,map);
+      if(!parsed.verified) {
+        feedback.textContent=parsed.warning||'Jawaab ki pehchaan nahi hui.';
+        result.append(button('Apusht note rakhein',()=>{
+          if(reply.value.trim()){keepFragment('AI · apusht note',reply.value);leaveSeed();}
+        }));
+        return;
+      }
+      feedback.textContent='Request aur jawaab ka dhaancha mil gaya.';
+      const chosen=[],all=[];
+      for(const idea of parsed.ideas) {
+        const part=node('div','','item stack');
+        if(level===3)part.append(node('h3',idea.direction));
+        const value=restore(level===0?idea.question:level===1?idea.direction:idea.fragment);
+        if(level<2)part.append(node('p',value,'text-block'));
+        else for(const line of value.split(/\r?\n/).filter(x=>x.trim())) {
+          const box=checkbox(line);box.wrap.classList.add('seed-line');
+          chosen.push({box,line,part});all.push(line);part.append(box.wrap);
+        }
+        if(level<3)part.append(button(['Disha sochein','Yeh disha chunein','Yeh hook chunein'][level],()=>{
+          req.confirmed=true;schedule();
+          const choice=level===2?{hook:value}:{direction:value};
+          if(level<2 && state.hook && !confirm('Nayi disha mein yahi hook rakhein?'))choice.hook='';
+          back({level:level+1,...choice});
+        }));
+        result.append(part);
+      }
+      if(level>=2) {
+        const matches=Craft.seedMatches(req.payload?.seeds?.every?.(s=>s?.text)?req.payload.seeds:words,all);
+        const report=node('div','','item stack');
+        report.append(node('h3','Shabdon ki jaanch'));
+        matches.forEach(w=>{
+          if(w.matched)report.append(node('p','✓ '+w.text,'small'));
+          else {
+            const confirm=checkbox(w.text+(w.likely?' · milta-julta':' · khud jaanchein'),!!w.confirmed);
+            confirm.input.addEventListener('change',()=>{w.confirmed=confirm.input.checked;schedule();});
+            report.append(confirm.wrap);
+          }
+        });
+        req.payload={...normalized.payload,seeds:matches};
+        schedule();
+        result.append(report);
+      }
+      function selection() {
+        let previous=null;
+        return chosen.filter(x=>x.box.input.checked).map(x=>{
+          const gap=level===3&&previous&&previous!==x.part?'\n':'';
+          previous=x.part;return gap+x.line;
+        }).join('\n');
+      }
+      const keep=button('Paas rakhein',()=>{
+        const text=selection()||parsed.ideas.map(i=>restore(level===0?i.question:level===1?i.direction:i.fragment)).join('\n\n');
+        req.confirmed=true;keepFragment('AI · Shabdon se geet',text);leaveSeed();
+      });
+      result.append(keep);
+      if(!chosen.length)return;
+      const add=button('Chuni panktiyaan jodein',()=>apply(false),'primary');
+      add.id='seed-add';
+      const replace=button('Chayan badlein',()=>apply(true));
+      replace.hidden=!selected();
+      const sync=()=>{add.disabled=replace.disabled=!selection();};
+      chosen.forEach(({box})=>box.input.addEventListener('change',sync));
+      sync();
+      result.append(button('Sabhi panktiyaan chunein',()=>{chosen.forEach(({box})=>box.input.checked=true);sync();}),add,replace);
+      async function apply(change) {
+        const material=selection(),editor=$('draft');
+        if(!material||owner!==song||aiSettings.disabled||reply.value!==parsed.raw||!result.contains(add))return;
+        if(change&&(!selected()||!confirm('Pehle\n'+selected()+'\n\nBadalne ke baad\n'+material)))return;
+        result.replaceChildren();
+        const old=Model.checkpoint(song,'AI se pehle');
+        req.confirmed=true;
+        if(change) {
+          const before=song.draft,start=editor.selectionStart,end=editor.selectionEnd;
+          const first=before.slice(0,start).split('\n').length-1,last=before.slice(0,end).split('\n').length-1;
+          song.draft=before.slice(0,start)+material+before.slice(end);
+          song.lineSources=song.lineSources.filter(s=>s.index==null||s.index<first||s.index>last);
+          for(const source of song.lineSources)if(source.index>last)source.index+=material.split('\n').length-1-(last-first);
+          Model.markLineSource(song,material,'ai-suggested');
+          const added=material.split('\n'),lines=song.draft.split('\n');
+          const records=song.lineSources.slice(-added.filter(l=>l.trim()).length);
+          let n=0;
+          added.forEach((l,i)=>{if(l.trim())Object.assign(records[n++],{index:first+i,text:lines[first+i].trim()});});
+          renderDesk();schedule();
+        } else insertFragment(material,'ai-suggested');
+        const after=song.draft;
+        const ok=await flush();
+        if(!panel.isConnected||owner!==song||!$('modal').open)return;
+        status(ok);
+        verify.hidden=reply.hidden=reform.hidden=true;
+        feedback.textContent='Draft mein badlaav hua.';
+        result.append(node('p',material,'text-block'),button('Undo · pehle waala draft',()=>{
+          if(song.draft!==after)return;
+          Model.restore(song,old);req.confirmed=false;renderDesk();schedule();leaveSeed();
+        }),button('Draft kholein',leaveSeed,'primary'));
+      }
+    }
+    reply.focus();
+  }
   function syncAI() {
     $('toggle-ai').textContent=aiSettings.disabled?'AI madad chalu karein':'AI madad band karein';
     $('toggle-ai').setAttribute('aria-pressed',String(!aiSettings.disabled));
   }
   function refreshAIPicker() {
+    visibility('ai-start',song.flow==='write'&&!aiSettings.disabled);
     const list = $('ai-task-list');
     if (!list) return;
     if (song.flow !== 'write' || (!hasSavedSongs && !aurToolsOpen)) {
@@ -7529,7 +8088,7 @@ host.ready({
     if (aiSettings.disabled) { list.replaceChildren(); visibility('ai-picker',false); return; }
     visibility('ai-picker',true);
     if (!$('ai-picker').open) return;
-    const tasks = Craft.aiTasksFor(aiContextNow());
+    const tasks = Craft.availableTasks(aiContextNow(),aiSettings.disabled);
     const signature = tasks.map(t=>t.id).join('|') || 'empty';
     if (list.childNodes.length && list.dataset.tasks===signature) return;
     list.dataset.tasks=signature;
@@ -7541,6 +8100,8 @@ host.ready({
     visibility('ai-picker', true);
   }
   function reviewHistory() {
+    if(aiSettings.disabled)return;
+    beginAI();
     const body = openModal('Ginni ki rai aur AI jawaab');
     if (!song.reviews.length && !song.reviewRequests.length) {
       body.append(node('p','Is geet ki saved rai aur AI requests yahaan milengi.'));
@@ -7548,11 +8109,11 @@ host.ready({
     }
     for (const request of [...song.reviewRequests].reverse()) {
       const record = node('article','','item stack');
-      const taskInfo = Craft.SECTION5_TASKS[request.kind];
+      const taskInfo = request.kind==='seed-song'?Craft.seedTask:Craft.SECTION5_TASKS[request.kind];
       const title = taskInfo ? taskInfo.label : (request.kind === 'review' ? 'Ginni ki rai' : 'Line Ideas');
       const version = song.versions.find(item=>item.id===request.versionId);
       record.append(node('h3',title+' · '+formatted(request.created)),node('p',
-        version?.label || 'Bhejte waqt ka version','small'));
+        version?.label || (request.kind==='seed-song'&&!request.versionId?'Shabdon se shuruaat':'Bhejte waqt ka version'),'small'));
       if (request.payload?.passage) record.append(node('p',request.payload.passage,'selected'));
       record.append(button('Preview ya jawaab kholein',()=>showRequest(request.id)));
       body.append(record);
@@ -7568,8 +8129,11 @@ host.ready({
   function ifTextNode(val, cls = '') { return node('p', val || '', cls); }
   function openTaskBridge(taskId) {
     const ctx = aiContextNow();
-    const task = Craft.aiTasksFor(ctx).find(t => t.id === taskId) || { ...Craft.SECTION5_TASKS[taskId], facts: [] };
-    if (!task.id) return;
+    if(aiSettings.disabled)return;
+    if(taskId==='seed-song')return seedDialog();
+    beginAI();
+    const task = Craft.availableTasks(ctx).find(t => t.id === taskId);
+    if (!task?.id) return;
     const body = openModal('AI madad · ' + task.label);
     queueMicrotask(()=>body.querySelector('input:not(:disabled)')?.focus());
     body.append(node('p', 'Niyam: ' + task.expect + ' (Zero network call — sirf neeche preview wala text copy hoga.)', 'small'));
@@ -7652,7 +8216,7 @@ host.ready({
             const parsed = JSON.parse(await f.text());
             if (!Model.isRecord(parsed)) throw Error();
             const merged = { ...(aiTemplates.templates || Craft.DEFAULT_TEMPLATES) };
-            for (const k of Object.keys(Craft.SECTION5_TASKS)) {
+            for (const k of [...Object.keys(Craft.SECTION5_TASKS),'seed-song']) {
               if (typeof parsed[k] === 'string') merged[k] = parsed[k];
             }
             aiTemplates = { id: 'ai-templates', templates: merged };
@@ -7729,6 +8293,8 @@ host.ready({
       field('Packet preview (yahi text app se baahar copy hoga)', previewBox),
       button('Packet Copy karein aur Aage Badhein', async event => {
         const control = event.currentTarget;
+        if(aiSettings.disabled||!Craft.availableTasks(aiContextNow()).some(t=>t.id===taskId))return;
+        if(!Craft.validateTemplate(tplBox.value).valid){notice('Template ke placeholders sudhaarein.','modal-note');return;}
         updatePreview();
         const selText = includeSel.input.checked ? (ctx.selection || ctx.currentLine) : '';
         if (!selText && !includeFull.input.checked && !includeThought.input.checked) {
@@ -7739,7 +8305,7 @@ host.ready({
         const built = latestBuilt;
         let copied = false;
         try { await navigator.clipboard.writeText(built.packet); copied = true; } catch {}
-        if (latestBuilt !== built || !$('modal').open) { control.disabled=false; return; }
+        if (aiSettings.disabled || latestBuilt !== built || !$('modal').open) { control.disabled=false; return; }
         song.language = scriptSel.value;
         const version = Model.checkpoint(song);
         const payload = { passage: selText, draft: includeFull.input.checked ? ctx.draft : '', thought: includeThought.input.checked ? ctx.thought : '' };
@@ -7749,14 +8315,18 @@ host.ready({
           versionId: version.id,
           payload,
           packet: latestBuilt.packet,
-          redactionMap: latestBuilt.redactionMap,
           created: Model.now(),
           language: latestBuilt.script
         };
-        song.reviewRequests.push(info);
+        const index=song.reviewRequests.findIndex(r=>r.id===info.id);
+        if(index<0)song.reviewRequests.push(info);
+        else if(song.reviewRequests[index].packet===info.packet)Object.assign(info,song.reviewRequests[index]);
+        else {control.disabled=false;notice('Pichhla prompt save karein, phir nayi request kholein.','modal-note');return;}
+        await storeNames(info,built.redactionMap);
         schedule();
         if (await flush()) {
-          showRequest(info.id);
+          await showRequest(info.id);
+          if(!$('prompt-text')||!$('modal').open)return;
           if (!copied) {
             $('prompt-text').focus(); $('prompt-text').select();
             notice('Copy nahi hua. Chuna hua packet manually copy karein.', 'modal-note');
@@ -7770,10 +8340,14 @@ host.ready({
       }, 'primary')
     );
   }
-  function showRequest(id) {
-    const request = song.reviewRequests.find(item=>item.id===id);
-    if (!request) return;
-    const taskInfo = Craft.SECTION5_TASKS[request.kind];
+  async function showRequest(id) {
+    const original=song.reviewRequests.find(item=>item.id===id);
+    if(!original||aiSettings.disabled)return;
+    const map=await namesFor(original);
+    if(aiSettings.disabled||!$('modal').open||!song.reviewRequests.includes(original))return;
+    if(original.kind==='seed-song')return seedResponse(original,map);
+    const request={...original,redactionMap:map};
+    const taskInfo = request.kind==='seed-song'?Craft.seedTask:Craft.SECTION5_TASKS[request.kind];
     const title = taskInfo ? taskInfo.label : (request.kind==='review' ? 'Ginni ka share preview' : 'Line Ideas ka share preview');
     const body = openModal(title);
     const promptArea=node('textarea');
@@ -7799,7 +8373,7 @@ host.ready({
     reply.placeholder='AI ka jawaab (JSON ya normal text) yahaan paste karein';
     reply.addEventListener('input',()=>{
       preview.replaceChildren();
-      request.rawReply=reply.value;
+      original.rawReply=request.rawReply=reply.value;
       schedule();
     });
     body.append(field('AI ka jawaab',reply));
@@ -7824,12 +8398,7 @@ host.ready({
             if (!box.value.trim()) return;
             keepFragment('AI note',box.value.trim());
             notice('Jawaab Line Ideas ke paas rakha gaya.','modal-note');
-          }),
-          button('Draft mein jodein',()=>{
-            if (!box.value.trim()) return;
-            insertFragment(box.value.trim(), 'ai-suggested');
-            $('modal').close();
-          },'quiet')
+          })
         );
         return;
       }
@@ -8390,7 +8959,12 @@ host.ready({
     on('banner-drive',()=>openDevices('backup'));
 
     on('app-back',previousScreen);
+    on('ai-start',()=>seedDialog());
+    bind('modal','cancel',event=>{
+      if(seedGuard){event.preventDefault();seedGuard();}
+    });
     on('dialog-back',()=>{
+      if(seedGuard)return seedGuard();
       const last = dialogScreens.pop();
       if (!last) { $('modal').close(); return; }
       $('modal-title').textContent = last.title;
@@ -8414,8 +8988,16 @@ host.ready({
     };
     on('nav-aur-tools',toggleAurTools);
     on('rail-aur-btn',toggleAurTools);
-    on('close-modal',()=>$('modal').close());
+    on('close-modal',()=>seedGuard?seedGuard():$('modal').close());
     bind('modal','close',()=>{
+      if(aiSession){
+        aiSession=false;seedGuard=null;
+        if(seedHistory&&history.state?.wordshipSeeds){seedHistory=false;history.back();}
+        if(aiOpener?.isConnected)aiOpener.focus();
+        aiOpener=null;
+        $('modal-body').replaceChildren();
+        dialogScreens.length=0;
+      }
       if ($('devices-body')) $('modal-body').replaceChildren();
     });
     on('choose-thought',()=>flow('thought','first-thought'));
@@ -8427,10 +9009,11 @@ host.ready({
     on('guide-add-mood',()=>addMood('guide-custom-mood'));
     on('add-mood',()=>addMood('custom-mood'));
     for (const [id,key] of Object.entries(fields)) bind(id,id==='voice'?'change':'input',()=>{
+      const oldValue=song[key];
       song[key]=$(id).value;
       if (id==='draft') {
         if (song.mukhda) $('mukhda-label').textContent=song.draft.includes(song.mukhda) ? 'Mukhda rakha hai':'Mukhda dobara chunein';
-        Model.syncLineSources(song, song.draft);
+        Model.syncLineSources(song, song.draft,oldValue);
         renderAuthorshipBadge();
       }
       refreshAIPicker();
@@ -8576,12 +9159,7 @@ host.ready({
       try { previewImport(JSON.parse(await file.text())); }
       catch { notice('JSON file padhi nahi ja saki. WORDSHIP backup chunein.', $('modal').open?'modal-note':'message'); }
     });
-    on('toggle-ai',()=>{
-      aiSettings.disabled=!aiSettings.disabled;
-      saveMetaRecord(aiSettings);
-      syncAI();
-      refreshAIPicker();
-    });
+    on('toggle-ai',toggleAI);
     on('theme',async ()=>{
       const mode=document.documentElement.dataset.theme==='night'?'day':'night';
       theme(mode);
@@ -8613,6 +9191,9 @@ host.ready({
       hasSavedSongs=saved.length>0;
       renderOnboardingGate();
       if (Model.isRecord(aiSetRec)) aiSettings = { ...aiSettings, ...aiSetRec };
+      if(typeof aiSettings.disabled!=='boolean'){
+        try { aiSettings.disabled=localStorage.getItem(offKey)==='1'; } catch { aiSettings.disabled=false; }
+      }
       syncAI();
       if (Model.isRecord(aiTplRec?.templates)) aiTemplates = { id: 'ai-templates', templates: { ...Craft.DEFAULT_TEMPLATES, ...aiTplRec.templates } };
       backupMeta=Model.isRecord(backupRecord)?backupRecord:null;
