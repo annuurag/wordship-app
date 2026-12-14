@@ -281,7 +281,7 @@ body.focus-mode .draft {
   #print-sheet h1 { font-size: 22pt; margin: 0 0 14pt; letter-spacing: normal; }
   #print-sheet .print-section { margin: 0 0 14pt; break-inside: avoid; }
   #print-sheet .print-tag { font: 600 9pt/1.2 sans-serif; color: #555555; letter-spacing: 0.06em; text-transform: uppercase; margin: 0 0 4pt; }
-  #print-sheet pre { font: 12pt/1.8 Georgia, "Noto Serif Devanagari", serif; white-space: pre-wrap; margin: 0; }
+  #print-sheet pre { overflow-wrap:anywhere; font: 12pt/1.8 Georgia, "Noto Serif Devanagari", serif; white-space: pre-wrap; margin: 0; }
 }
 
 /* Practice workbench (flat Paper theme) */
@@ -602,6 +602,69 @@ body.focus-mode .draft {
 @media (prefers-reduced-motion: reduce) {
   .practice-surface, .practice-surface * { transition: none !important; scroll-behavior: auto !important; }
 }
+#song-list audio { display:block; max-width:100%; margin:.3rem 0 .8rem; }
+#backup-size { overflow-wrap:anywhere; }
+#practice .section-head { flex-wrap:wrap; }
+#practice .phrase-add { flex-wrap:wrap; }
+#practice input { min-width:0; }
+@media(max-width:790px){
+  .sidebar {grid-template-columns:minmax(0,1fr) auto; }
+  .sidebar button.new-button { grid-row:2; grid-column:1/-1; margin:0; width:100%; text-align:center; }
+  .sidebar nav {grid-row:3;display:grid;}
+  .sidebar-footer button { display:block; font-size:.76rem; padding:.25rem; min-height:32px; }
+  .sidebar nav { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .sidebar nav button { padding:.4rem .1rem; font-size:.78rem; min-width:0; }
+  .sidebar nav .nav-glyph { display:none; }
+  .practice-surface .card-top { flex-wrap:wrap; }
+  .library-tools,.backup-panel { min-width:0; max-width:100%; }
+}
+.back-row {display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}
+#devices-open {display:flex;align-items:center;gap:.48rem;background:var(--paper);color:var(--brand);font-size:.9rem}
+#devices-open svg {width:1.1rem;height:1.1rem;fill:currentColor}
+#devices-open[data-status]::after {content:'';width:.55rem;height:.55rem;background:var(--brand);border-radius:50%}
+#devices-open[data-status="issue"]::after {background:#d98432}
+#devices-body {display:grid;gap:.9rem;min-width:0}
+#devices-body .device-tabs {display:grid;grid-template-columns:1fr 1fr;gap:.4rem;border-bottom:1px solid var(--line);padding-bottom:.85rem}
+#devices-body .device-tabs button[aria-pressed=true] {background:var(--brand);color:var(--brand-ink)}
+#devices-body .pair {display:grid;grid-template-columns:minmax(12rem,43%) minmax(0,1fr);gap:1.25rem;align-items:center}
+#devices-body .qr-card {text-align:center}
+#devices-body canvas {width:100%;max-width:260px;height:auto;display:block;margin:auto;background:white;border:1px solid var(--line);border-radius:.6rem;image-rendering:pixelated}
+#devices-body .link {font-size:.88rem;color:var(--brand);font-weight:600;overflow-wrap:anywhere}
+#devices-body .paper-box {min-width:0;background:var(--soft);border:1px solid var(--line);border-radius:.75rem;padding:1rem}
+#devices-body .kicker {color:var(--accent);text-transform:uppercase;font-size:.74rem;font-weight:700;letter-spacing:.09em}
+#devices-body .actions {margin:.2rem 0}
+#devices-body .actions button {flex:1 1 8rem}
+#devices-body .small {line-height:1.5}
+#devices-body h3 {font:500 1.46rem/1.24 var(--serif);letter-spacing:-.02em}
+#devices-body details {padding:0}
+#devices-body details[open]>summary {color:var(--brand)}
+#devices-body .backup-row {display:flex;align-items:center;flex-wrap:wrap;gap:.7rem;border-bottom:1px solid var(--line);padding:.5rem 0}
+#devices-body .backup-row p {flex:1 1 11rem;font-size:.88rem;min-width:0}
+#devices-body .sync-note {margin:0;font-size:.89rem;color:var(--brand);font-weight:600}
+#devices-body .warning {color:var(--accent)}
+#devices-body a {color:var(--brand)}
+#modal:has(#devices-body) {max-width:43rem}
+#modal:has(#devices-body) .modal-head h2 {font-size:1.55rem}
+@media(max-width:590px) {
+  #devices-body .pair {grid-template-columns:minmax(0,1fr);gap:.8rem}
+  #devices-body canvas {max-width:208px}
+  #devices-body .paper-box {padding:.75rem}
+  #devices-body button {font-size:.88rem}
+  #modal:has(#devices-body) {padding:.8rem}
+  #modal:has(#devices-body) .modal-head h2 {font-size:1.28rem;flex-basis:60%}
+  #modal:has(#devices-body) #dialog-back {display:none}
+  #devices-open {font-size:.81rem;padding:.4rem .6rem}
+}
+#modal:has(#devices-body) #dialog-back {display:none}
+#modal:has(#devices-body) #close-modal {font-size:.87rem;padding:.35rem}
+#modal:has(#devices-body) #modal-title {flex:1 1 auto}
+#modal:has(#devices-body) #modal-note {overflow-wrap:anywhere}
+#devices-body .paper-box:has(#device-status:empty) .sync-note:empty,
+#devices-body #device-last:empty {display:none}
+@media(max-width:420px) {
+  #modal:has(#devices-body) #modal-title {font-size:1.15rem}
+  #modal:has(#devices-body) .modal-head {gap:.35rem;flex-wrap:nowrap}
+}
 </style>
 </head>
 <body>
@@ -617,15 +680,17 @@ body.focus-mode .draft {
       <button id="nav-aur-tools" type="button" aria-expanded="false" hidden><span class="nav-glyph" aria-hidden="true">⋯</span>Aur tools</button>
     </nav>
     <div class="sidebar-footer">
+      <button id="toggle-ai" type="button" aria-pressed="true">AI madad band karein</button>
       <button id="theme" type="button" aria-pressed="false">Raat mode</button>
-      <span>WORDSHIP 2.1</span>
+      <span>WORDSHIP 2.3</span>
     </div>
   </aside>
   <button id="exit-focus" type="button" class="focus-exit" hidden>✕ Focus Mode se bahar</button>
   <div id="print-sheet" class="print-sheet" aria-hidden="true"></div>
   <main id="main" class="main">
     <div class="workspace">
-      <div class="back-row"><button type="button" id="app-back" disabled>Peechhe</button></div>
+      <div class="back-row"><button type="button" id="app-back" disabled>Peechhe</button>
+        <button id="devices-open" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M1 1h8v8H1zM3 3v4h4V3zM4 4h2v2H4zm7-3h8v8h-8zm2 2v4h4V3zm1 1h2v2h-2zM1 11h8v8H1zm2 2v4h4v-4zm1 1h2v2H4zm7-3h3v3h-3zm5 0h3v5h-3zm-5 5h5v3h-5zm6 1h2v2h-2z"/></svg>Mobile aur backup</button></div>
       <header class="top">
         <div><p class="overline" id="area">Writing desk</p><h1 id="heading" tabindex="-1">Likho</h1></div>
         <div class="session">
@@ -639,7 +704,7 @@ body.focus-mode .draft {
         <span id="backup-banner-text">Backup purana ho gaya — apne geeton ki copy surakshit rakhein.</span>
         <div class="actions">
           <button id="banner-backup-now" type="button" class="primary">Backup lein</button>
-          <button id="banner-backup-file" type="button" hidden>Backup file chunein</button>
+          <button id="banner-drive" type="button">Google Drive</button><button id="banner-backup-file" type="button" hidden>Backup file chunein</button>
           <button id="banner-backup-later" type="button" class="quiet">Baad mein</button>
         </div>
       </div>
@@ -753,21 +818,29 @@ body.focus-mode .draft {
                 </div>
               </div>
             </details>
+            <details class="panel" id="rhyme-panel">
+              <summary>Kaafiya</summary>
+              <div class="panel-body stack">
+                <label for="rhyme-a">Lafz ya pankti</label>
+                <input id="rhyme-a" placeholder="raat ya रात">
+                <button id="suggest-rhyme" class="primary">Rhyme Suggest</button>
+                <details><summary>Do panktiyaan milaayein</summary>
+                  <button id="fill-rhyme" type="button">Draft ki panktiyaan lein</button>
+                  <label for="rhyme-b">Doosri pankti</label><input id="rhyme-b">
+                  <button id="check-rhyme" type="button">Kaafiya jaanchein</button>
+                </details>
+                <div id="rhyme-output" class="stack" aria-live="polite"></div>
+              </div>
+            </details>
             <details class="panel" id="revision-panel">
               <summary>Sudhaar aur Taal</summary>
               <div class="panel-body stack">
-                <p class="gloss-line">Ginni — chuni hui pankti par behtar sawaal dene waali rai.</p>
+
                 <button id="revise-selection" type="button">Chune hisse par sawaal</button>
                 <p id="revise-prompt" hidden>Is hisse mein sunne waale ko pehli baar kya pata chalta hai?</p>
                 <p id="revise-text" class="selected" hidden></p>
                 <button id="workbook-tests" type="button">Is geet par 5 Tests</button>
-                <button id="read-reviews" type="button" class="quiet">Reviews dekhein</button>
-                <h3>Kaafiya aur lay</h3>
-                <button id="fill-rhyme" type="button" class="quiet">Draft ki panktiyaan lein</button>
-                <label for="rhyme-a">Pehli pankti</label><input id="rhyme-a">
-                <label for="rhyme-b">Doosri pankti</label><input id="rhyme-b">
-                <div class="actions"><button id="check-rhyme" type="button">Kaafiya jaanchein</button><button id="suggest-rhyme" type="button" class="quiet">Milti aawaazein dekhein</button></div>
-                <div id="rhyme-output" class="stack" aria-live="polite"></div>
+
                 <details class="lay"><summary>Bolkar dekhein</summary>
                   <p>Aam boli mein jahaan rukte hain, kya gungunaate waqt bhi wahin rukte hain?</p>
                   <label for="pause">Rukne ya saans ka note</label><input id="pause" placeholder="Jahaan saans badli…">
@@ -783,6 +856,8 @@ body.focus-mode .draft {
               <summary>AI madad (optional)</summary>
               <div class="panel-body stack">
                 <p class="small">Sirf abhi ke kaam ke hisaab se vikalp. Network call nahi hota; text khud copy-paste hota hai.</p>
+                <p class="gloss-line">Ginni — chuni hui pankti par behtar sawaal dene waali rai.</p>
+                <button id="read-reviews" type="button" class="quiet">Purani rai dekhein</button>
                 <div id="ai-task-list" class="stack"></div>
                 <button id="ai-setup-copy" type="button" class="quiet">Project/Gem ke liye instructions copy karein</button>
               </div>
@@ -792,7 +867,7 @@ body.focus-mode .draft {
         </div>
       </section>
       <section id="practice" aria-label="Abhyaas" hidden>
-        <div class="practice-tools"><div class="practice-tabs"><button data-practice="tests">5 Tests</button><button data-practice="kaafiya">Kaafiya aur taal</button><button data-practice="likho">Likhne ka abhyaas</button><button data-practice="haalats">Shodh</button></div><button id="return-desk">Likho par lautein</button></div>
+        <div class="practice-tools"><div class="practice-tabs"><button data-practice="tests">5 Tests</button><button data-practice="kaafiya">Kaafiya aur taal</button></div><button id="return-desk">Likho par lautein</button></div>
         <label id="research-tools" hidden>Shodh ka vishay<select id="research-section"><option value="haalats">Haalats</option><option value="situations">Situations</option><option value="genres">Genres</option><option value="words">Shabd parivaar</option><option value="tracks">Geet aur tracks</option><option value="search">Shodh mein khojein</option><option value="profile">Profile, sessions aur QR</option><option value="guide">Guide</option></select></label>
         <div class="practice-surface" id="practice-surface">
           <div class="search-wrap">
@@ -828,7 +903,7 @@ body.focus-mode .draft {
         <p class="gloss-line">Kaagaz — aapke saare rakhe hue geet, versions aur purane backups.</p>
         <div class="library-tools">
           <label for="song-search" class="visually-hidden">Geet dhoondhein</label><input id="song-search" type="search" placeholder="Geet dhoondhein…">
-          <details class="panel backup-panel"><summary>Backup aur transfer</summary><div class="panel-body stack"><button id="export-library" type="button">Poora backup lein</button><button id="choose-backup-file" type="button" hidden>Backup file chunein</button><button id="import-file" type="button">Backup ya geet laayein</button><button id="legacy-import" type="button" hidden>Isi browser ka purana Kaagaz dekhein</button></div></details>
+          <details class="panel backup-panel"><summary>Backup aur transfer</summary><div class="panel-body stack"><button id="paper-drive" class="primary" type="button">Google Drive aur mobile</button><output id="backup-size" class="small"></output><button id="export-light">Audio ke bina backup</button><button id="export-library" type="button">Poora backup lein</button><button id="choose-backup-file" type="button" hidden>Backup file chunein</button><button id="import-file" type="button">Backup ya geet laayein</button><button id="legacy-import" type="button" hidden>Isi browser ka purana Kaagaz dekhein</button></div></details>
           <input id="file-input" type="file" accept="application/json,.json" hidden>
         </div>
         <div id="archive-box" class="stack"></div>
@@ -922,7 +997,7 @@ const Model = (() => {
   }
   function voiceMemoFrom(item) {
     if (!isRecord(item)) return null;
-    const audio = text(item.audio || item.dataUrl);
+    const audio = text(item.audio || item.dataUrl || item.dataURL || item.data);
     if (!/^data:audio\/[a-z0-9.+-]+(?:;\s*[a-z0-9._-]+=[a-z0-9._-]+)*;base64,[A-Za-z0-9+/=]+$/i.test(audio)) return null;
     return {
       id: text(item.id) || id(),
@@ -932,6 +1007,23 @@ const Model = (() => {
       audio,
       created: dated(item.created)
     };
+  }
+  function memosOf(source) {
+    const result = [], ids = new Set(), clips = new Set();
+    const list = array(source.voiceMemos);
+    for (const [i, value] of [...list, source.audioMemo].entries()) {
+      const item = typeof value === 'string' ? {audio:value} : value;
+      if (!isRecord(item)) continue;
+      const memo = voiceMemoFrom({...item, created:dated(item.created, dated(source.created,'2000-01-01T00:00:00Z'))});
+      if (!memo) continue;
+      const clip = memo.audio.slice(memo.audio.indexOf(',')+1);
+      // Separate named takes may contain identical silence. Collapse legacy aliases.
+      if (clips.has(clip) && (i===list.length || !item.id || ids.has(item.id))) continue;
+      if (!item.id || ids.has(memo.id)) memo.id = 'memo-' + hash(clip);
+      while (ids.has(memo.id)) memo.id += '-2';
+      ids.add(memo.id); clips.add(clip); result.push(memo);
+    }
+    return result;
   }
   function make(source = {}) {
     const created = dated(source.created);
@@ -947,7 +1039,7 @@ const Model = (() => {
       })),
       reviews: array(source.reviews).filter(isRecord).map(clone),
       reviewRequests: array(source.reviewRequests).filter(isRecord).map(clone),
-      voiceMemos: array(source.voiceMemos).map(voiceMemoFrom).filter(Boolean),
+      voiceMemos: memosOf(source),
       workshop: isRecord(source.workshop) ? clone(source.workshop) : null,
       legacy: isRecord(source.legacy) ? clone(source.legacy) : null,
       conflictOf: text(source.conflictOf),
@@ -1015,7 +1107,7 @@ const Model = (() => {
       const base = 'legacy-' + hash((text(line.id) || 'row-' + index) + ':' + text(line.created));
       const legacyReview = text(line.review);
       return make({
-        id: base, title: text(line.title), draft: text(line.text),
+        voiceMemos: memosOf(line), id: base, title: text(line.title), draft: text(line.text),
         thought: text(line.sitNote), created: dated(line.created, datedBackup),
         updated: dated(line.updated, datedBackup),
         versions: array(line.versions).filter(isRecord).map((version, versionIndex) => ({
@@ -1031,7 +1123,11 @@ const Model = (() => {
     if (!isRecord(payload) || payload.app !== 'WORDSHIP') throw Error('WORDSHIP ki JSON backup file chunein.');
     if (payload.format === 'wordship-2') {
       if (!['library','song'].includes(payload.kind) || !Array.isArray(payload.songs)) throw Error('Backup format adhoora hai.');
-      const songs = payload.songs.filter(isRecord).map(make);
+      const songs = payload.songs.filter(isRecord).map((row,i) => {
+        const stable = text(row.id) || 'import-' + hash(i + ':' + JSON.stringify(row));
+        return make({...row, id:stable, created:dated(row.created,'2000-01-01T00:00:00Z'),
+          versions:array(row.versions).filter(isRecord).map((v,n)=>({...v,id:text(v.id)||stable+'-v'+n}))});
+      });
       const words = array(payload.words).map(value => wordFrom(value)).filter(Boolean);
       const archives = array(payload.archives).filter(record => isRecord(record) && isRecord(record.raw))
         .map(record => ({ id: text(record.id) || 'archive-' + hash(JSON.stringify(record.raw)), raw: clone(record.raw) }));
@@ -1045,7 +1141,7 @@ const Model = (() => {
           const base = text(old.id) || 'old-likho-' + hash(index + ':' + text(old.text));
           const updated = dated(old.updated, '2000-01-01T00:00:00.000Z');
           return make({
-            id: base, title: text(old.title), draft: text(old.text), thought: text(old.note),
+            voiceMemos: memosOf(old), id: base, title: text(old.title), draft: text(old.text), thought: text(old.note),
             ideas: array(old.kept).filter(value => typeof value === 'string').map(value => ({label: 'Rakha hua vikalp', fragment: value})),
             updated, created: updated, versions: array(old.versions).filter(isRecord).map((v, i) => ({
               ...v, id: base + '-v' + i, created: dated(v.at || v.savedAt, updated)
@@ -1072,9 +1168,9 @@ const Model = (() => {
   }
   function importChoice(stored, incoming) {
     if (!stored) return { song: {...incoming, revision: 1, lastToken: ''}, status: 'added' };
-    if (equivalent(stored, incoming)) return { song: stored, status: 'same' };
+    if (equivalent(make(stored), incoming)) return { song: stored, status: 'same' };
     const identity = incoming.originId || incoming.id;
-    const signature = hash(JSON.stringify([snapshot(incoming), incoming.versions, incoming.reviews, incoming.reviewRequests, incoming.legacy, incoming.workshop]));
+    const signature = hash(JSON.stringify([snapshot(incoming), incoming.versions, incoming.reviews, incoming.reviewRequests, incoming.voiceMemos, incoming.legacy, incoming.workshop]));
     return { song: {
       ...incoming, id: identity + '-import-' + signature,
       originId: identity, conflictOf: incoming.id, revision: 1, lastToken: ''
@@ -1164,8 +1260,8 @@ const Model = (() => {
     const slug = (title || 'geet').toLowerCase().replace(/[^a-z0-9\u0900-\u097F]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'geet';
     return {
       title,
-      lines: wrapped.slice(0, 42),
-      truncated: wrapped.length > 42,
+      lines: wrapped,
+      truncated: false,
       moods,
       filename: 'WORDSHIP-' + slug + '.png',
       footer: 'WORDSHIP · Geet ki likhai'
@@ -1864,9 +1960,23 @@ const Craft = (() => {
     ].join('\n\n');
   }
   function parseJsonCandidate(snippet) {
-    try { return JSON.parse(snippet); } catch { return null; }
+    try { return JSON.parse(snippet); } catch {}
+    // Only repair syntactic punctuation outside string contents.
+    let fixed='', quote='', escaped=false;
+    for (let i=0; i<snippet.length; i++) {
+      const ch=snippet[i];
+      if (escaped) { fixed+=ch; escaped=false; continue; }
+      if (quote && ch==='\\') { fixed+=ch; escaped=true; continue; }
+      if (quote) {
+        if (ch===quote) { fixed+='"'; quote=''; }
+        else { if (quote==='”' && /[“"]/.test(ch)) return null; fixed+=ch; }
+      } else if (ch==='"' || ch==='“') { quote=ch==='“'?'”':ch; fixed+='"'; }
+      else if (ch!==',' || !/^\s*[}\]]/.test(snippet.slice(i+1))) fixed+=ch;
+    }
+    try { return JSON.parse(fixed); } catch { return null; }
   }
   function extractBalancedJson(raw) {
+    let result = null;
     for (let start = 0; start < raw.length; start++) {
       const open = raw[start];
       if (open !== '{' && open !== '[') continue;
@@ -1883,19 +1993,23 @@ const Craft = (() => {
           depth--;
           if (depth === 0) {
             const parsed = parseJsonCandidate(raw.slice(start, i + 1));
-            if (parsed !== null) return parsed;
+            if (parsed !== null) {
+              if (result !== null) return null;
+              result = parsed;
+            }
+            start = i;
             break;
           }
         }
       }
     }
-    return null;
+    return result;
   }
   function normalizeParsedAI(payload, kind, warning, stage, raw) {
     const req = Model.isRecord(payload) ? payload : {};
     const clip = (v, lim) => Model.text(v).trim().slice(0, lim);
     if (kind === 'review' || kind === 'critique-selection') {
-      const quote = clip(req.quote || req.line, 280);
+      const quote = Model.text(req.quote || req.line).trim();
       const observation = clip(req.observation || req.note || req.summary, 800);
       const question = clip(req.question || req.sawaal || (Array.isArray(req.questions) ? req.questions[0] : ''), 500);
       if (observation || question || quote) {
@@ -1933,10 +2047,13 @@ const Craft = (() => {
   function parseLabeledText(raw, kind) {
     const labelRe = /^\s*(?:[-*•]\s*)?(?:\*\*|__)?(IDEA\s*\d*|DIRECTION|OPTION\s*\d*|SAWAAL\s*\d*|QUESTION\s*\d*|LINE\s*\d*|FRAGMENT\s*\d*|TUKDA\s*\d*|QUOTE\s*\d*|OBSERVATION\s*\d*|MEANING\s*\d*|ARTH\s*\d*)(?:\*\*|__)?\s*[:\-–]\s*(.*)$/i;
     const lines = raw.split(/\r?\n/);
+    if (lines.some(line=>/^\s*(?:request(?:[_ -]?id)?|kind|task(?:id)?)\s*:/i.test(line))) return null;
     const entries = [];
     let current = null;
     for (const rawLine of lines) {
-      const match = rawLine.match(labelRe);
+      const labels = {'विचार':'IDEA','विकल्प':'OPTION','सवाल':'SAWAAL','प्रश्न':'QUESTION','पंक्ति':'LINE','उद्धरण':'QUOTE','टिप्पणी':'OBSERVATION','अवलोकन':'OBSERVATION','अर्थ':'MEANING','टुकड़ा':'TUKDA'};
+      const match = rawLine.replace(/^\s*[०-९0-9]+[.)]\s*/,'')
+        .replace(/^\s*([\p{L}\p{M}]+)(?:\s*([०-९]+))?(?=\s*[:–-])/u,(_,word,n)=>(labels[word]||word)+(n?' '+n.replace(/[०-९]/g,x=>x.charCodeAt(0)-2406):'')).match(labelRe);
       if (match) {
         if (current) entries.push(current);
         current = { tag: match[1].toUpperCase().replace(/\s*\d+$/, ''), value: match[2].trim() };
@@ -1954,6 +2071,7 @@ const Craft = (() => {
         else if (e.tag === 'OBSERVATION') observation = observation || e.value;
         else if (e.tag === 'SAWAAL' || e.tag === 'QUESTION') question = question || e.value;
       }
+      if (entries.filter(e=>['QUOTE','LINE'].includes(e.tag)).length>1) return null;
       if (observation || question || quote) return { quote, observation, question };
     }
 
@@ -1983,6 +2101,16 @@ const Craft = (() => {
     return ideas.length ? { ideas } : null;
   }
   function parseAIReply(rawText, requestOrKind = 'ideas') {
+    const parsed = readAIReply(rawText,requestOrKind);
+    const req = Model.isRecord(requestOrKind) ? requestOrKind : null;
+    const source = req?.payload?.passage || req?.payload?.draft || req?.payload?.thought || '';
+    const quote = restoreNames(parsed.quote,req?.redactionMap);
+    const review = ['critique-selection','review'].includes(parsed.kind);
+    const verified = Boolean(req && review && parsed.ok && !parsed.warning && quote && source.includes(quote)
+      && (parsed.observation || parsed.question));
+    return {...parsed,verified,raw:Model.text(rawText)};
+  }
+  function readAIReply(rawText, requestOrKind) {
     const raw = Model.text(rawText).trim();
     const request = Model.isRecord(requestOrKind) ? requestOrKind : null;
     const kind = request?.kind || (typeof requestOrKind === 'string' ? requestOrKind : 'ideas');
@@ -1994,7 +2122,8 @@ const Craft = (() => {
 
     const checkMismatch = (obj) => {
       if (!request || !Model.isRecord(obj)) return '';
-      if (obj.request && obj.request !== request.id) return 'Note: reply ka request id alag hai, phir bhi jawaab padh liya gaya.';
+      if (['kind','task','taskId'].some(k=>obj[k]!=null && obj[k]!==kind)) return 'Kaam alag hai.';
+      if (['request','requestId','request_id'].some(k=>obj[k]!=null && obj[k]!==request.id)) return 'Note: reply ka request id alag hai, phir bhi jawaab padh liya gaya.';
       return '';
     };
 
@@ -2006,6 +2135,9 @@ const Craft = (() => {
       if (norm) return norm;
     }
 
+    if (/^[\[{]/.test(raw) && !s1 && !/[}\]]\s+[^{}\[\]]+$/.test(raw)) return emptyFallback('JSON saaf nahi hai. Note jaanchein.');
+    if ((raw.match(/```/g)||[]).length>2 || /[}\]]\s*[\[{]/.test(raw))
+      return emptyFallback('Ek baar mein ek jawaab paste karein.');
     // Stage 2: fenced ```json or ``` block
     const fenceRe = /```(?:json)?\s*([\s\S]*?)```/gi;
     let fenceMatch;
@@ -2268,33 +2400,51 @@ const Craft = (() => {
   }
   function buildAIPacket(taskId, ctx = {}, opts = {}) {
     const reqId = opts.id || Model.id();
-    const tasks = aiTasksFor(ctx);
+    // Recompute derived facts from the permitted inputs, never from the full editor.
+    const sel = opts.includeSelection === false ? '' : opts.selection ?? ctx.selection ?? '';
+    const draft = opts.includeDraft ? opts.draft ?? ctx.draft ?? '' : '';
+    const thought = opts.includeThought ? opts.thought ?? ctx.thought : '';
+    const derivedMap = new Map();
+    const clean = value => {
+      const safe = redactNames(value,opts.redactions);
+      safe.map.forEach(item=>derivedMap.set(item.token,item));
+      return safe.text;
+    };
+    const allowed = {
+      selection:clean(sel), draft:clean(draft), currentLine:'',
+      mukhda:ctx.mukhda && draft?.includes(ctx.mukhda) ? clean(ctx.mukhda) : '',
+      moods:opts.includeThought ? Model.array(ctx.moods).map(clean) : [],
+      voice:opts.includeThought ? clean(ctx.voice) : '', targetMatra:ctx.targetMatra
+    };
+    const tasks = aiTasksFor(allowed);
     const task = tasks.find(t => t.id === taskId) || { ...SECTION5_TASKS[taskId], facts: [] };
     if (!task.id) throw Error('Unknown Section 5.2 task: ' + taskId);
     const level = Math.max(0, Math.min(3, Math.trunc(Number(opts.level ?? 1) || 0)));
-    const selRed = redactNames(opts.selection ?? ctx.selection ?? '', opts.redactions);
-    const draftRed = redactNames(opts.draft ?? '', opts.redactions);
-    const thoughtRed = redactNames(opts.thought ?? '', opts.redactions);
-    const combinedMap = [...selRed.map, ...draftRed.map, ...thoughtRed.map]
-      .filter((entry, idx, arr) => arr.findIndex(x => x.token === entry.token) === idx);
+    const selRed = redactNames(sel, opts.redactions);
+    const draftRed = redactNames(draft, opts.redactions);
+    const thoughtRed = redactNames(thought, opts.redactions);
     const userText = selRed.text || draftRed.text || thoughtRed.text || '';
     const factsList = [...Model.array(task.facts)];
     if (opts.includeStyle) {
-      const sm = styleMemory(opts.songs || ctx.songs || [], opts.avoidWords || '');
+      const otherSongs = Model.array(opts.songs || ctx.songs)
+        .filter(row => row.id !== ctx.songId || !ctx.songId)
+        .filter(row => row.draft !== ctx.draft)
+        .map(row => ({draft:clean(row.draft)}));
+      const sm = styleMemory(otherSongs, opts.avoidWords || '');
       if (sm.frequentWords.length || sm.favouriteEndings.length || sm.avoidWords.length) {
         factsList.push(`Writer style: frequent [${sm.frequentWords.join(', ') || 'none'}]; endings [${sm.favouriteEndings.join(', ') || 'none'}]${sm.avoidWords.length ? `; avoid [${sm.avoidWords.join(', ')}]` : ''}`);
       }
     }
     const factsStr = factsList.map(f => '- ' + f).join('\n') || '- (koi extra fact nahi)';
     const script = opts.script || (/[\u0900-\u097F]/.test(userText) ? 'deva' : 'roman');
-    const moodStr = Model.array(ctx.moods).join(', ') || 'khula';
-    const voiceStr = Model.text(ctx.voice) || 'khula';
+    const moodStr = Model.array(allowed.moods).join(', ') || 'khula';
+    const voiceStr = Model.text(allowed.voice) || 'khula';
 
     let body;
     if (opts.template && Model.text(opts.template).trim()) {
       const vars = {
         draft: draftRed.text,
-        selection: userText,
+        selection: selRed.text,
         thought: thoughtRed.text,
         mood: moodStr,
         voice: voiceStr,
@@ -2319,11 +2469,15 @@ const Craft = (() => {
         lines.push('KHAYAAL CONTEXT:', '<<<', thoughtRed.text, '>>>');
       }
       if (!opts.compact) {
-        lines.push('REPLY FORMAT: valid JSON only: ' + task.replySchema);
+        lines.push('REPLY FORMAT: valid JSON only: ' + task.replySchema.replace('<id>', reqId));
         lines.push('Agar JSON na de sako to "IDEA 1: ... / SAWAAL: ... / LINE: ..." format use karo.');
       }
       body = lines.join('\n');
     }
+    const final = redactNames(body, opts.redactions);
+    const combinedMap = [...selRed.map,...draftRed.map,...thoughtRed.map,...derivedMap.values(),...final.map]
+      .filter((entry,i,all) => final.text.includes(entry.token) && i===all.findIndex(x=>x.token===entry.token));
+    body = final.text;
     const packet = `[WORDSHIP-REQUEST id=${reqId} task=${task.id}]\n${body}\n[/WORDSHIP-REQUEST]`;
     return { id: reqId, taskId: task.id, packet, redactionMap: combinedMap, facts: factsList, level, script };
   }
@@ -3578,7 +3732,7 @@ function renderKaafiyaView() {
     </div></div>
     <div class="card">
       <strong style="color:var(--ink-strong)">Tukbandi dhoondo</strong>
-      <div class="phrase-add"><input id="kfInput" class="phrase-input" placeholder="jaise: yaad, ख़ामोशी, आँसू, raat" value="${esc(state.kfWord)}" /><button class="btn-sm" data-kf-last="1">Desk ki line ka aakhri shabd</button></div>
+      <div class="phrase-add"><input id="kfInput" class="phrase-input" placeholder="jaise: yaad, ख़ामोशी, आँसू, raat" value="${esc(state.kfWord)}" /><button class="btn-sm" data-kf-suggest="1">Rhyme Suggest</button></div>
       <div id="kfResults"></div>
     </div>
     <div class="card" style="margin-top:0.8rem">
@@ -3981,6 +4135,7 @@ function tagBadgeHTML(tag) {
 }
 
 function setView(viewName, opts = {}) {
+  if (host.coreOnly && !['tests','kaafiya','kaagaz','kosh'].includes(viewName)) return host.go('write');
   if (viewName==='kaagaz'||viewName==='kosh') return host.go(viewName==='kaagaz'?'paper':'words');
   const isMobTabSwitch = (viewName === 'mood' || viewName === 'likho');
   if (isMobTabSwitch) { state.mobTab = viewName; store.set('wordship_mobtab', viewName); viewName = 'desk'; }
@@ -5613,6 +5768,11 @@ document.addEventListener('click', (e) => {
   if (t.closest('[data-goto-kaafiya]')) { setView('kaafiya'); return; }
   if (t.closest('[data-goto-kosh]')) { setView('kosh'); return; }
   if (t.closest('[data-copy-draft]')) { copyTextToClipboard(state.draft); return; }
+  if (t.closest('[data-kf-suggest]')) {
+    state.kfWord = document.getElementById('kfInput').value.trim() || Craft.finalWord(state.draft);
+    document.getElementById('kfInput').value = state.kfWord;
+    renderKfResults(); return;
+  }
   if (t.closest('[data-kf-last]')) {
     const ls = draftLines();
     const ws = ls.length ? (ls[ls.length - 1].match(/[A-Za-z\u0900-\u097F]+/g) || []) : [];
@@ -6142,6 +6302,9 @@ host.ready({
   async function previousScreen() {
     const target = previousScreens.at(-1);
     if (!target || returning) return;
+    if (recorderState && target.song.id!==song.id) {
+      stopVoiceRecorder(); notice('Pehle recording save hone dein.'); return;
+    }
     returning = true;
     $('app-back').disabled = true;
     try {
@@ -6305,6 +6468,7 @@ host.ready({
         }
         refreshAIPicker();
         if (!result.unchanged) {
+          changedLocally();
           const base = Model.isRecord(backupMeta) ? backupMeta : { id: 'backup', lastBackupAt: '', trackingSince: Model.now(), editsSinceBackup: 0, dismissedAt: '' };
           backupMeta = { ...base, id: 'backup', trackingSince: base.trackingSince || Model.now(), editsSinceBackup: (Number(base.editsSinceBackup) || 0) + 1 };
           try { await Storage.put('meta', backupMeta); } catch {}
@@ -6346,14 +6510,21 @@ host.ready({
     }
     return count;
   }
+  let micPending = false;
   let recorderState = null;
   function stopVoiceRecorder(discard = false) {
     if (!recorderState) return;
     const active = recorderState;
+    if (active.stopping) return;
+    active.stopping = true;
     active.discard = discard;
     clearInterval(active.timer);
     if (active.recorder && active.recorder.state === 'recording') {
-      try { active.recorder.stop(); } catch {}
+      try { active.recorder.stop(); } catch {
+        active.stream.getTracks().forEach(track=>track.stop());
+        recorderState=null;
+        notice('Recording band nahi ho saki.');
+      }
     } else {
       active.stream?.getTracks().forEach(track => track.stop());
       recorderState = null;
@@ -6387,16 +6558,17 @@ host.ready({
     memos.forEach((memo, index) => {
       const row = node('div','','voice-item');
       const title = memo.label || ('Voice Memo ' + (index + 1));
-      const meta = node('span', title + ' · ' + formatDuration(memo.durationSec), 'voice-meta');
+      const meta = node('span', title + ' · ' + formatDuration(memo.durationSec) + ' · ' + sizeLabel(audioBytes(memo)), 'voice-meta');
       const player = document.createElement('audio');
       player.controls = true;
       player.preload = 'metadata';
+      player.setAttribute('aria-label',title);
       player.src = memo.audio;
       const removeBtn = button('Hataayein', async () => {
         song.voiceMemos = song.voiceMemos.filter(item => item.id !== memo.id);
         schedule();
         renderVoiceMemos('Voice memo hataya gaya.');
-        await flush();
+        if (!await flush()) renderVoiceMemos('Badlav save nahi hua. Dobara save karein.');
       }, 'quiet');
       row.append(meta, player, removeBtn);
       list.append(row);
@@ -6410,6 +6582,8 @@ host.ready({
       stopVoiceRecorder(false);
       return;
     }
+    if (micPending || recorderState) return;
+    const targetSong = song;
     if (!navigator.mediaDevices?.getUserMedia || typeof globalThis.MediaRecorder !== 'function') {
       const msg = 'Is browser mein audio recording uplabdh nahi hai.';
       renderVoiceMemos(msg);
@@ -6417,12 +6591,17 @@ host.ready({
       return;
     }
     let stream;
+    micPending = true;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
       const msg = 'Microphone ki ijaazat nahi mili ya mic connect nahi hai.';
       renderVoiceMemos(msg);
       notice(msg);
+      return;
+    } finally { micPending = false; }
+    if (song !== targetSong || view !== 'write' || document.body.classList.contains('focus-mode')) {
+      stream.getTracks().forEach(track => track.stop());
       return;
     }
     const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4', ''];
@@ -6436,7 +6615,6 @@ host.ready({
       notice('Audio recorder shuru nahi ho saka.');
       return;
     }
-    const targetSongId = song.id;
     const startedAt = Date.now();
     const stateObj = { recorder, stream, startedAt, timer: null, discard: false };
     recorderState = stateObj;
@@ -6445,7 +6623,7 @@ host.ready({
     btn.setAttribute('aria-pressed', 'true');
     renderVoiceMemos('Recording… 00:00');
     stateObj.timer = setInterval(() => {
-      if (recorderState === stateObj) renderVoiceMemos('Recording… ' + formatDuration((Date.now() - startedAt) / 1000));
+      if (recorderState === stateObj) $('voice-status').textContent = 'Recording… ' + formatDuration((Date.now() - startedAt) / 1000);
     }, 500);
     recorder.addEventListener('dataavailable', event => {
       if (event.data && event.data.size > 0) chunks.push(event.data);
@@ -6453,11 +6631,12 @@ host.ready({
     recorder.addEventListener('stop', async () => {
       clearInterval(stateObj.timer);
       stream.getTracks().forEach(track => track.stop());
-      if (recorderState === stateObj) recorderState = null;
+      if (recorderState !== stateObj) return;
       btn.textContent = '🎤 Record';
       btn.setAttribute('aria-pressed', 'false');
       if (stateObj.discard || !chunks.length) {
-        renderVoiceMemos('');
+        recorderState = null;
+        renderVoiceMemos(stateObj.discard ? '' : 'Recording khaali thi. Phir se aazmaayein.');
         return;
       }
       try {
@@ -6466,14 +6645,14 @@ host.ready({
         const dataUrl = await blobToDataUrl(blob);
         const memo = Model.voiceMemoFrom({
           id: Model.id(),
-          label: 'Voice ' + (((song.id === targetSongId ? song.voiceMemos : [])?.length || 0) + 1),
+          label: 'Voice ' + (((song === targetSong ? song.voiceMemos : [])?.length || 0) + 1),
           mime: blobType,
           durationSec: Math.max(1, Math.round((Date.now() - startedAt) / 1000)),
           audio: dataUrl,
           created: Model.now()
         });
         if (!memo) throw Error('Invalid audio encoding');
-        if (song.id === targetSongId) {
+        if (song === targetSong) {
           song.voiceMemos = [...(song.voiceMemos || []), memo];
           schedule();
           renderVoiceMemos('Voice memo IndexedDB mein save ho raha hai…');
@@ -6481,7 +6660,7 @@ host.ready({
           renderVoiceMemos(savedOk ? 'Voice memo save ho gaya.' : 'Local draft mein rakha hai — save dobara aazmaayein.');
           notice(savedOk ? 'Voice memo song ke saath save hua.' : 'Voice memo abhi save nahi ho saka.');
         } else {
-          const target = await Storage.read('songs', targetSongId);
+          const target = await Storage.read('songs', targetSong.id);
           if (target) {
             const hydrated = Model.make(target);
             hydrated.voiceMemos.push(memo);
@@ -6491,13 +6670,26 @@ host.ready({
       } catch {
         renderVoiceMemos('Audio save nahi ho saka.');
         notice('Voice memo save karne mein dikkat aayi.');
+      } finally {
+        if (recorderState === stateObj) recorderState = null;
+        if (view === 'paper') renderPaper();
       }
     });
-    recorder.start();
+    recorder.addEventListener('error', () => {
+      stateObj.discard = true;
+      stopVoiceRecorder(true);
+      notice('Recording ruk gayi. Pehle ke memo surakshit hain.');
+    });
+    try { recorder.start(); }
+    catch {
+      stopVoiceRecorder(true);
+      renderVoiceMemos('Recording shuru nahi hui. Dobara aazmaayein.');
+    }
   }
   function setFocusMode(enabled, restoreFocus = true) {
     const active = Boolean(enabled);
     if (active) {
+      if (recorderState) stopVoiceRecorder();
       if (view !== 'write') openView('write', false);
       if (song.flow !== 'write') {
         song.flow = 'write';
@@ -6507,13 +6699,20 @@ host.ready({
     document.body.classList.toggle('focus-mode', active);
     $('focus-mode').setAttribute('aria-pressed', String(active));
     $('exit-focus').hidden = !active;
-    if (active) $('draft').focus({ preventScroll: true });
+    if (active) { $('draft').focus(); $('draft').scrollIntoView({block:'center'}); }
     else if (restoreFocus) $('focus-mode').focus({ preventScroll: true });
   }
   function activate(record, focus = false) {
-    stopVoiceRecorder(true);
+    if (recorderState) {
+      stopVoiceRecorder();
+      notice('Recording save hone ke baad geet badlein.');
+      return;
+    }
     setFocusMode(false, false);
     song = Model.make(record);
+    for (const panel of document.querySelectorAll('.rail details')) panel.open = panel.id==='thought-panel';
+    $('rhyme-a').value = $('rhyme-b').value = '';
+    $('rhyme-output').replaceChildren();
     activeIdea = null;
     chosenPassage = '';
     if (song.revision) rememberActive();
@@ -6522,6 +6721,7 @@ host.ready({
     saveStatus(song.revision ? 'Browser mein save hai' : 'Naya draft');
   }
   function newSong() {
+    if (recorderState) { stopVoiceRecorder(); notice('Pehle recording save hone dein.'); return; }
     return flush().then(() => {
       if (pending) return;
       activate(Model.make({flow:'choose'}),true);
@@ -6529,6 +6729,7 @@ host.ready({
     });
   }
   function openView(next, focus = true) {
+    if (next !== 'write' && recorderState) stopVoiceRecorder();
     if (next !== 'write' && document.body.classList.contains('focus-mode')) setFocusMode(false, false);
     if (session) { session.abort(); session=null; api=null; }
     view = next;
@@ -6766,22 +6967,51 @@ host.ready({
     link.remove();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
-  async function exportLibrary(pickFile = false) {
+  const BACKUP_WARNING = 25 * 1024 * 1024;
+  const sizeLabel = n => n < 1024 ? n+' B' : n >= 1048576 ? (n/1048576).toFixed(2)+' MiB' : (n/1024).toFixed(1)+' KiB';
+  const audioBytes = m => {
+    const raw = m.audio.split(',')[1];
+    return Math.floor(raw.length * 3/4) - (raw.endsWith('==') ? 2 : raw.endsWith('=') ? 1 : 0);
+  };
+  const confirmSize = n => n < BACKUP_WARNING || confirm('Bada backup ('+sizeLabel(n)+'). Browser ko zyada memory lagegi. Aage badhein?');
+  function omitAudio(key,value) {
+    if (['voiceMemos','audioMemo'].includes(key)) return undefined;
+    if (typeof value==='string' && /^data:audio\//i.test(value)) return undefined;
+    if (typeof value==='string' && /^wordship_/.test(key) && /audioMemo|voiceMemos|data:audio/i.test(value)) {
+      try { return JSON.stringify(JSON.parse(value),omitAudio); } catch { return undefined; }
+    }
+    return value;
+  }
+  async function collectLibrary() {
     await flush();
+    const [songs,words,archives] = await Promise.all(['songs','words','archives'].map(Storage.all));
+    if (pending && Model.useful(song)) {
+      const index = songs.findIndex(entry=>entry.id===song.id);
+      if (index < 0) songs.push(Model.clone(song));
+      else songs[index] = Model.clone(song);
+    }
+    const bundle = Model.bundle(songs,words,bundledArchives(archives));
+    const active = archives.find(a=>a.id===editingBook);
+    const values = active ? bookValues(active) : WorkbookStore.snapshot();
+    if (values && Object.keys(values).length) {
+      const copy = archiveWorkbook(values);
+      if (!bundle.archives.some(a=>a.id===copy.id)) bundle.archives.push(copy);
+      bundle.activeWorkbook = copy.id;
+    }
+    return bundle;
+  }
+  async function exportLibrary(pickFile = false, light = false, measure = false) {
     try {
-      const [songs,words,archives] = await Promise.all(['songs','words','archives'].map(Storage.all));
-      if (pending && Model.useful(song)) {
-        const index = songs.findIndex(entry=>entry.id===song.id);
-        if (index < 0) songs.push(Model.clone(song));
-        else songs[index] = Model.clone(song);
-      }
-      const bundle = Model.bundle(songs,words,bundledArchives(archives));
-      const active = archives.find(a=>a.id===editingBook);
-      const values = active ? bookValues(active) : WorkbookStore.snapshot();
-      if (values && Object.keys(values).length) {
-        const copy = archiveWorkbook(values);
-        if (!bundle.archives.some(a=>a.id===copy.id)) bundle.archives.push(copy);
-        bundle.activeWorkbook = copy.id;
+      const bundle=await collectLibrary();
+      const fullBytes = new Blob([JSON.stringify(bundle,null,2)]).size;
+      const stripped = JSON.stringify(bundle,omitAudio,2);
+      const lightBytes = new Blob([stripped]).size;
+      $('backup-size').textContent='Audio ke saath '+sizeLabel(fullBytes)+' · bina audio '+sizeLabel(lightBytes);
+      if (measure || !confirmSize(light ? lightBytes : fullBytes)) return;
+      if (light) {
+        download('WORDSHIP-Bina-Audio.json',JSON.parse(stripped));
+        notice('Is copy mein recording nahi hai. Poora backup bhi rakhein.');
+        return;
       }
       if (pickFile && typeof window.showSaveFilePicker === 'function') {
         const handle = await window.showSaveFilePicker({
@@ -6800,6 +7030,7 @@ host.ready({
       notice('Kaagaz ka backup tayyar hai.');
     } catch (error) {
       if (error?.name === 'AbortError') return;
+      if (measure || light) { $('backup-size').textContent='Backup nahi ban saka. Browser ki memory jaanchein.'; return; }
       if (Model.useful(song)) {
         download('WORDSHIP-Recovery.json',Model.bundle([song],[],[],'song'));
         notice('Chalte hue draft ki recovery copy tayyar hai.');
@@ -6843,13 +7074,15 @@ host.ready({
       sheet.append(wrap);
     }
   }
+  let printing = null;
   function printSong(record = song) {
     const source = record.id === song.id ? song : record;
+    printing=source;
     populatePrintSheet(source);
     const prevTitle = document.title;
     document.title = Model.label(Model.make(source));
     try { window.print?.(); }
-    finally { setTimeout(() => { document.title = prevTitle; }, 500); }
+    finally { printing=null; setTimeout(() => { document.title = prevTitle; }, 500); }
   }
   function exportSong(record) {
     const body = openModal('Yeh geet export karein');
@@ -6886,7 +7119,9 @@ host.ready({
           source.reviewRequests = [];
           source.reviews = source.reviews.map(({payload, ...review})=>review);
         }
-        download('WORDSHIP-Geet.json',Model.bundle([source],[],[],'song'));
+        const copy=Model.bundle([source],[],[],'song');
+        if (!confirmSize(new Blob([JSON.stringify(copy,null,2)]).size)) return;
+        download('WORDSHIP-Geet.json',copy);
         $('modal').close();
       },'primary'));
     body.append(node('p','Rai mein writer ke khayaal ya original quote ka zikr ho sakta hai.','small'));
@@ -6950,11 +7185,17 @@ host.ready({
       } else {
         if (current.trimEnd()) lines.push(current.trimEnd());
         current = part.trimStart();
-        while (ctx.measureText(current).width > maxWidth && current.length > 1) {
-          let cut = current.length - 1;
-          while (cut > 1 && ctx.measureText(current.slice(0, cut)).width > maxWidth) cut--;
-          lines.push(current.slice(0, cut));
-          current = current.slice(cut);
+        if (ctx.measureText(current).width > maxWidth) {
+          const parts = typeof Intl.Segmenter === 'function'
+            ? new Intl.Segmenter('hi',{granularity:'grapheme'}).segment(current) : Array.from(current);
+          current = '';
+          for (const item of parts) {
+            const unit = item.segment ?? item;
+            if (current && ctx.measureText(current+unit).width > maxWidth) {
+              lines.push(current); current='';
+            }
+            current+=unit;
+          }
         }
       }
     }
@@ -6976,89 +7217,97 @@ host.ready({
     if (!ctx) { notice('Is browser mein image banana available nahi hai.'); return; }
 
     ctx.font = 'bold 46px Georgia, "Noto Serif Devanagari", serif';
-    const titleLines = wrapCanvasText(ctx, spec.title, maxTextWidth).slice(0, 4);
+    const titleLines = spec.title.split(/\r?\n/).flatMap(line=>wrapCanvasText(ctx,line,maxTextWidth));
 
     ctx.font = '31px Georgia, "Noto Serif Devanagari", serif';
     const rawBody = (source.draft || source.thought || '').trim() || 'Abhi koi pankti nahi likhi.';
     const lyricLines = rawBody.split(/\r?\n/).flatMap(line => wrapCanvasText(ctx, line, maxTextWidth));
-    const maxLines = 42;
-    const shownLines = lyricLines.slice(0, maxLines);
-    if (lyricLines.length > maxLines && shownLines.length) {
-      shownLines[shownLines.length - 1] = shownLines[shownLines.length - 1].replace(/\s+$/, '') + '…';
+    const capacity = Math.max(1,Math.min(42,Math.floor((3200-420-titleLines.length*60)/54)));
+    const count = Math.ceil(lyricLines.length/capacity);
+    if (count===1) return drawPage(0);
+    const body = openModal('Share Image · '+count+' panne');
+    body.append(node('p','Har panna alag PNG mein download karein.'));
+    for (let i=0;i<count;i++) {
+      const save = button('Panna '+(i+1)+' / '+count+' · PNG',()=>drawPage(i));
+      save.dataset.page=String(i+1);
+      body.append(save);
     }
+    body.querySelector('button').focus();
+    function drawPage(page) {
+      const shownLines = lyricLines.slice(page*capacity,(page+1)*capacity);
+      const headerY = 128;
+      const titleStartY = headerY + 56;
+      const titleLineH = 60;
+      const metaY = titleStartY + titleLines.length * titleLineH + 14;
+      const bodyStartY = metaY + (spec.moods.length ? 68 : 42);
+      const lineH = 54;
+      const footerH = 148;
+      const neededH = bodyStartY + shownLines.length * lineH + footerH;
+      const height = Math.max(1080,neededH);
+      canvas.height = height;
 
-    const headerY = 128;
-    const titleStartY = headerY + 56;
-    const titleLineH = 60;
-    const metaY = titleStartY + titleLines.length * titleLineH + 14;
-    const bodyStartY = metaY + (spec.moods.length ? 68 : 42);
-    const lineH = 54;
-    const footerH = 148;
-    const neededH = bodyStartY + shownLines.length * lineH + footerH;
-    const height = Math.max(1080, Math.min(3200, neededH));
-    canvas.height = height;
+      // Warm paper poster frame & ruled sheet
+      ctx.fillStyle = '#ede9de';
+      ctx.fillRect(0, 0, width, height);
 
-    // Warm paper poster frame & ruled sheet
-    ctx.fillStyle = '#ede9de';
-    ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = '#fffdf6';
+      ctx.fillRect(40, 40, width - 80, height - 80);
+      ctx.strokeStyle = '#d8d3c5';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(40, 40, width - 80, height - 80);
+      ctx.strokeStyle = '#e8dfd0';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(56, 56, width - 112, height - 112);
 
-    ctx.fillStyle = '#fffdf6';
-    ctx.fillRect(40, 40, width - 80, height - 80);
-    ctx.strokeStyle = '#d8d3c5';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(40, 40, width - 80, height - 80);
-    ctx.strokeStyle = '#e8dfd0';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(56, 56, width - 112, height - 112);
+      ctx.fillStyle = '#875131';
+      ctx.fillRect(padX, 96, 84, 5);
+      ctx.font = '600 20px "Segoe UI", "Nirmala UI", sans-serif';
+      ctx.fillText('WORDSHIP · GEET', padX, headerY);
 
-    ctx.fillStyle = '#875131';
-    ctx.fillRect(padX, 96, 84, 5);
-    ctx.font = '600 20px "Segoe UI", "Nirmala UI", sans-serif';
-    ctx.fillText('WORDSHIP · GEET', padX, headerY);
+      ctx.fillStyle = '#202a24';
+      ctx.font = 'bold 46px Georgia, "Noto Serif Devanagari", serif';
+      titleLines.forEach((line, i) => ctx.fillText(line, padX, titleStartY + i * titleLineH));
 
-    ctx.fillStyle = '#202a24';
-    ctx.font = 'bold 46px Georgia, "Noto Serif Devanagari", serif';
-    titleLines.forEach((line, i) => ctx.fillText(line, padX, titleStartY + i * titleLineH));
+      ctx.fillStyle = '#535c51';
+      ctx.font = '22px "Segoe UI", "Nirmala UI", sans-serif';
+      const metaText = spec.moods.length ? spec.moods.join(' · ') : formatted(source.updated);
+      ctx.fillText(metaText, padX, metaY, maxTextWidth);
 
-    ctx.fillStyle = '#535c51';
-    ctx.font = '22px "Segoe UI", "Nirmala UI", sans-serif';
-    const metaText = spec.moods.length ? spec.moods.join(' · ') : formatted(source.updated);
-    ctx.fillText(metaText, padX, metaY);
+      const ruleBottom = height - footerH + 18;
+      ctx.strokeStyle = '#ebe5d6';
+      ctx.lineWidth = 1;
+      for (let y = bodyStartY + 12; y <= ruleBottom; y += lineH) {
+        ctx.beginPath();
+        ctx.moveTo(padX, y);
+        ctx.lineTo(width - padX, y);
+        ctx.stroke();
+      }
 
-    const ruleBottom = height - footerH + 18;
-    ctx.strokeStyle = '#ebe5d6';
-    ctx.lineWidth = 1;
-    for (let y = bodyStartY + 12; y <= ruleBottom; y += lineH) {
+      ctx.fillStyle = '#202a24';
+      ctx.font = '31px Georgia, "Noto Serif Devanagari", serif';
+      shownLines.forEach((line, i) => {
+        if (line) ctx.fillText(line, padX, bodyStartY + i * lineH);
+      });
+
+      const footerLineY = height - 116;
+      ctx.strokeStyle = '#d8d3c5';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(padX, y);
-      ctx.lineTo(width - padX, y);
+      ctx.moveTo(padX, footerLineY);
+      ctx.lineTo(width - padX, footerLineY);
       ctx.stroke();
+
+      ctx.fillStyle = '#535c51';
+      ctx.font = '600 21px "Segoe UI", "Nirmala UI", sans-serif';
+      ctx.fillText(spec.footer + (count>1 ? ' · '+(page+1)+' / '+count : ''), padX, footerLineY + 42);
+      const dateLabel = formatted(source.updated);
+      ctx.textAlign = 'right';
+      ctx.fillText(dateLabel, width - padX, footerLineY + 42);
+      ctx.textAlign = 'left';
+
+      const filename = count===1 ? spec.filename : spec.filename.replace(/\.png$/, '-'+String(page+1).padStart(3,'0')+'.png');
+      downloadPng(filename,canvas);
     }
-
-    ctx.fillStyle = '#202a24';
-    ctx.font = '31px Georgia, "Noto Serif Devanagari", serif';
-    shownLines.forEach((line, i) => {
-      if (line) ctx.fillText(line, padX, bodyStartY + i * lineH);
-    });
-
-    const footerLineY = height - 116;
-    ctx.strokeStyle = '#d8d3c5';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(padX, footerLineY);
-    ctx.lineTo(width - padX, footerLineY);
-    ctx.stroke();
-
-    ctx.fillStyle = '#535c51';
-    ctx.font = '600 21px "Segoe UI", "Nirmala UI", sans-serif';
-    ctx.fillText(spec.footer, padX, footerLineY + 42);
-    const dateLabel = formatted(source.updated);
-    ctx.textAlign = 'right';
-    ctx.fillText(dateLabel, width - padX, footerLineY + 42);
-    ctx.textAlign = 'left';
-
-    downloadPng(spec.filename, canvas);
-    notice('Geet ki PNG image download ho gayi.');
   }
   async function renderPaper() {
     const query = Model.key($('song-search').value);
@@ -7070,7 +7319,8 @@ host.ready({
       const visible = songs.sort((a,b)=>b.updated.localeCompare(a.updated)).filter(record =>
         [Model.label(record),record.draft,record.thought].some(value=>Model.key(value).includes(query)));
       if (visible.length === 0) list.append(node('p',query?'Is naam ya lafz se geet nahi mila.':'Rakhe hue geet yahaan milenge.'));
-      for (const record of visible) {
+      for (const row of visible) {
+        const record = Model.make(row);
         const item = node('article','','item');
         const actions = node('div','','actions');
         const heading = node('h2',Model.label(record));
@@ -7081,6 +7331,12 @@ host.ready({
           if (await flush()) activate(await Storage.read('songs',record.id) || record,true);
         },'primary'),button('Geet export karein',()=>exportSong(record),'quiet'),button('Share Image',()=>exportSongImage(record),'quiet'));
         if (record.legacy) actions.append(button('Purani details',()=>legacyDetails(record),'quiet'));
+        for (const [i,memo] of record.voiceMemos.entries()) {
+          const player = node('audio');
+          player.controls=true; player.preload='none'; player.src=memo.audio;
+          player.setAttribute('aria-label',memo.label || 'Memo ' + (i+1));
+          item.append(node('p',(memo.label || 'Memo ' + (i+1))+' · '+sizeLabel(audioBytes(memo)),'small'),player);
+        }
         item.append(actions);
         list.append(item);
       }
@@ -7101,10 +7357,14 @@ host.ready({
   function previewImport(payload) {
     let data;
     try { data = Model.parseBackup(payload); }
-    catch (error) { notice(error.message); return; }
+    catch (error) { notice(error.message, $('modal').open?'modal-note':'message'); return; }
+    const fromDevices=Boolean($('devices-body') && $('modal').open);
     const body = openModal('Import ka preview');
+    if (payload.exported) body.append(node('p','Backup · '+formatted(payload.exported),'small'));
     body.append(node('p',data.songs.length + ' geet · ' + data.words.length + ' personal lafz' +
       (data.archives.length ? ' · Purana record saath rahega' : '')));
+    const count = data.songs.reduce((n,row)=>n+row.voiceMemos.length,0);
+    body.append(node('p',count+' voice memo','small'));
     for (const record of data.songs.slice(0,6)) body.append(node('p',Model.label(record),'small'));
     body.append(node('p','Mile hue geet dobara nahi judenge. Isi geet ka alag version mila to recovery copy rakhi jaayegi.','small'),
       button('Kaagaz mein laayein',async event=>{
@@ -7128,7 +7388,8 @@ host.ready({
             await Storage.put('meta',{id:'workbook',value:editingBook});
             setting('workbook',editingBook);
           }
-          if (view==='paper') renderPaper();
+          if (fromDevices && view!=='paper') openView('paper');
+          else if (view==='paper') renderPaper();
         } catch (error) { notice(error.message || 'Import poora nahi hua.','modal-note'); }
         finally { control.disabled=false; }
       },'primary'));
@@ -7201,6 +7462,7 @@ host.ready({
       try {
         await Storage.put('words',Model.wordFrom({...existing,...data,id:existing?.id || 'word-'+Model.hash(Model.key(data.word))}));
         storedWords = await Storage.all('words');
+        changedLocally();
         $('modal').close();
         $('word-search').value=data.word;
         renderWords();
@@ -7221,6 +7483,7 @@ host.ready({
       if (!fresh.length) { notice('Yeh sabhi lafz pehle se Shabdkosh mein hain.', 'modal-note'); return; }
       try {
         await Storage.importData({ songs: [], words: fresh, archives: [] });
+        changedLocally();
         storedWords = await Storage.all('words');
         $('modal').close();
         renderWords();
@@ -7237,7 +7500,7 @@ host.ready({
     const endWord = Craft.finalWord(ref);
     const localRhymesCount = endWord ? Craft.rhymes(endWord, storedWords).length : 0;
     return {
-      draft: song.draft,
+      songId:song.id, draft: song.draft,
       selection: sel,
       currentLine: cur,
       thought: song.thought,
@@ -7251,6 +7514,10 @@ host.ready({
       songs: savedSongsCache
     };
   }
+  function syncAI() {
+    $('toggle-ai').textContent=aiSettings.disabled?'AI madad chalu karein':'AI madad band karein';
+    $('toggle-ai').setAttribute('aria-pressed',String(!aiSettings.disabled));
+  }
   function refreshAIPicker() {
     const list = $('ai-task-list');
     if (!list) return;
@@ -7259,12 +7526,15 @@ host.ready({
       visibility('ai-picker', false);
       return;
     }
+    if (aiSettings.disabled) { list.replaceChildren(); visibility('ai-picker',false); return; }
+    visibility('ai-picker',true);
+    if (!$('ai-picker').open) return;
     const tasks = Craft.aiTasksFor(aiContextNow());
+    const signature = tasks.map(t=>t.id).join('|') || 'empty';
+    if (list.childNodes.length && list.dataset.tasks===signature) return;
+    list.dataset.tasks=signature;
     list.replaceChildren();
-    if (!tasks.length) {
-      visibility('ai-picker', false);
-      return;
-    }
+    if (!tasks.length) list.append(node('p','Pankti chunein ya mukhda rakhein.','small'));
     for (const task of tasks) {
       list.append(button(task.label, () => openTaskBridge(task.id)));
     }
@@ -7301,6 +7571,7 @@ host.ready({
     const task = Craft.aiTasksFor(ctx).find(t => t.id === taskId) || { ...Craft.SECTION5_TASKS[taskId], facts: [] };
     if (!task.id) return;
     const body = openModal('AI madad · ' + task.label);
+    queueMicrotask(()=>body.querySelector('input:not(:disabled)')?.focus());
     body.append(node('p', 'Niyam: ' + task.expect + ' (Zero network call — sirf neeche preview wala text copy hoga.)', 'small'));
     if (task.facts?.length) {
       const factsCard = node('div', '', 'item stack');
@@ -7413,7 +7684,8 @@ host.ready({
       const customTpl = tplBox.value.trim() && tplBox.value.trim() !== Craft.DEFAULT_TEMPLATES[taskId].trim() ? tplBox.value : '';
       latestBuilt = Craft.buildAIPacket(taskId, ctx, {
         id: reqId,
-        selection: selText,
+        includeSelection:includeSel.input.checked, includeDraft:includeFull.input.checked,
+        includeThought:includeThought.input.checked, selection: selText,
         draft: draftText,
         thought: thoughtText,
         level: Number(levelSel.value),
@@ -7464,7 +7736,10 @@ host.ready({
           return;
         }
         control.disabled = true;
-        try { await navigator.clipboard?.writeText(latestBuilt.packet); } catch {}
+        const built = latestBuilt;
+        let copied = false;
+        try { await navigator.clipboard.writeText(built.packet); copied = true; } catch {}
+        if (latestBuilt !== built || !$('modal').open) { control.disabled=false; return; }
         song.language = scriptSel.value;
         const version = Model.checkpoint(song);
         const payload = { passage: selText, draft: includeFull.input.checked ? ctx.draft : '', thought: includeThought.input.checked ? ctx.thought : '' };
@@ -7482,6 +7757,11 @@ host.ready({
         schedule();
         if (await flush()) {
           showRequest(info.id);
+          if (!copied) {
+            $('prompt-text').focus(); $('prompt-text').select();
+            notice('Copy nahi hua. Chuna hua packet manually copy karein.', 'modal-note');
+            return;
+          }
           notice('Packet copy ho gaya. AI ka jawaab neeche paste karein.', 'modal-note');
         } else {
           control.disabled = false;
@@ -7518,6 +7798,7 @@ host.ready({
     reply.value=request.rawReply || '';
     reply.placeholder='AI ka jawaab (JSON ya normal text) yahaan paste karein';
     reply.addEventListener('input',()=>{
+      preview.replaceChildren();
       request.rawReply=reply.value;
       schedule();
     });
@@ -7527,8 +7808,13 @@ host.ready({
     const verify=button('Jawaab dekhein',()=>{
       preview.replaceChildren();
       const result=Craft.parseAIReply(reply.value,request);
-      if (result.fallback) {
-        notice(result.warning || 'Raw jawaab neeche editable box mein khula hai.','modal-note');
+      const review = ['review','critique-selection'].includes(request.kind);
+      const version = song.versions.find(v=>v.id===request.versionId);
+      if (review && (!version || !(version.draft.includes(restore(result.quote)) || version.thought.includes(restore(result.quote))))) {
+        result.verified = false;
+      }
+      if (result.fallback || result.warning || (review && !result.verified)) {
+        notice(result.warning || 'Jawaab ya quote ki pushti nahi hui. Ise note ki tarah rakh sakte hain.','modal-note');
         const box = node('textarea');
         box.rows = 5;
         box.value = restore(result.raw);
@@ -7608,7 +7894,7 @@ host.ready({
     box.append(node('p','Doosri pankti apni baat poori karti hai, ya aakhiri lafz ke liye baat ko modna pada?','small'));
   }
   function suggestRhyme() {
-    const word = $('rhyme-b').value || $('rhyme-a').value || currentLine();
+    const word = $('rhyme-a').value || currentLine();
     const box=$('rhyme-output');
     box.replaceChildren();
     const list=Craft.rhymes(word,storedWords,savedSongsCache);
@@ -7689,7 +7975,7 @@ host.ready({
     const tab=route==='desk'?'likho':route;
     recordScreen(tab);
     const research=!['tests','kaafiya','likho'].includes(tab);
-    visibility('research-tools',research);
+    visibility('research-tools',false);
     if(research) $('research-section').value=route;
     document.querySelectorAll('[data-practice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.practice===(research?'haalats':tab))));
   }
@@ -7707,18 +7993,25 @@ host.ready({
         Model.checkpoint(recovered,'Pichhla abhyaas'); song.versions=recovered.versions;
       }
       const norm=s=>s.trim().replace(/\s+/g,' ').toLowerCase();
-      if(fields.wordship_tests&&JSON.parse(fields.wordship_tests).line!==norm(song.draft)) delete fields.wordship_tests;
+      const marksFor = s => {
+        try {
+          const entry = JSON.parse(s.workshop?.fields?.wordship_tests || 'null');
+          if (entry?.line===norm(s.draft)) return entry.marks;
+        } catch {}
+        return s.legacy?.line?.text===s.draft ? s.legacy.line.tests : undefined;
+      };
+      if (!marksFor(song)) delete fields.wordship_tests;
       if(!fields.wordship_tests&&song.legacy?.line?.text===song.draft) fields.wordship_tests=JSON.stringify({line:norm(song.draft),marks:song.legacy.line.tests||{}});
       const saveFields=()=>{song.workshop={base:song.draft,fields};schedule()};
       if('wordship_draft' in fields){delete fields.wordship_draft; saveFields()}
       const initial=archive?bookValues(archive)||{}:{};
       const prefix=WorkbookStore.prefix+(archive?archive.id+':':'');
-      const toLine=s=>({...s.legacy?.line,id:s.id,text:s.draft,created:s.created,updated:s.updated,tests:s.workshop?.fields?.wordship_tests?JSON.parse(s.workshop.fields.wordship_tests).marks:s.legacy?.line?.tests});
+      const toLine=s=>({...s.legacy?.line,id:s.id,text:s.draft,created:s.created,updated:s.updated,tests:marksFor(s)});
       const rows=songs.filter(s=>s.id!==song.id).map(toLine);
       if(song.draft.trim())rows.unshift(toLine(song));
       const root=$('practice');
       mountPractice({
-        route,go:openView,keepVersion:retainVersion,navigated:selectPractice,
+        coreOnly:true,route,go:openView,keepVersion:retainVersion,navigated:selectPractice,
         get draft(){return song.draft},
         set draft(value){if(lifetime.signal.aborted||song.draft===value)return;song.flow='write';song.draft=value;$('draft').value=value;saveFields()},
         addWord(w){openView('words');editWord(storedWords.find(v=>Model.key(v.word)===Model.key(w.word))||{word:w.word,meaning:w.arth})},
@@ -7735,11 +8028,367 @@ host.ready({
             if(WorkbookStore.localFields.has(k)){fields[k]=String(v);saveFields()}else localStorage.setItem(prefix+k,String(v));
           }
         },
-        ready(value){api=value;if(/^#ws=/.test(location.hash))api.importQR(location.hash).then(ok=>{if(ok)history.replaceState(null,'',location.pathname+location.search)})}
+        ready(value){api=value}
       },root,lifetime);
     } catch(error){if(!lifetime.signal.aborted){console.error(error);notice('Abhyaas khul nahi saka. Likho mein aapka draft maujood hai.')}}
   }
+  // The QR always contains the public landing page, never a draft or login state.
+  const publicApp = 'https://annuurag.github.io/wordship-app/';
+  const defaultClient = '';
+  let installEvent, driveSession, folder, autoMode=false, uploading=false;
+  let changes=0, lastSavedChange=-1, lastWrite=0, autoTimer, remoteTimer, lastRemote='', signIn;
+  let deviceStatus='', issue=false, clientId=defaultClient;
+  try { clientId ||= localStorage.getItem('wordship.drive.client') || ''; } catch {}
+  window.addEventListener('beforeinstallprompt',event=>{
+    event.preventDefault();
+    installEvent=event;
+    if ($('install-wordship')) $('install-wordship').hidden=false;
+  });
+  window.addEventListener('appinstalled',()=>{
+    installEvent=null;
+    if ($('install-wordship')) $('install-wordship').hidden=true;
+    notice('WORDSHIP install ho gaya.', $('modal').open?'modal-note':'message');
+  });
+  function qrCanvas() {
+    const code=qrcode(0,'M');
+    code.addData(publicApp,'Byte');code.make();
+    const size=code.getModuleCount(), unit=16;
+    const canvas=node('canvas');
+    canvas.id='app-qr';canvas.width=canvas.height=(size+8)*unit;
+    canvas.setAttribute('role','img');canvas.setAttribute('aria-label','WORDSHIP kholne ka QR');
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle='#102921';
+    for(let y=0;y<size;y++) for(let x=0;x<size;x++) {
+      if(code.isDark(y,x)) ctx.fillRect((x+4)*unit,(y+4)*unit,unit,unit);
+    }
+    return canvas;
+  }
+  function deviceButton(id,title,fn,cls='') {
+    const b=button(title,fn,cls);b.id=id;return b;
+  }
+  function group(cls,...items) {
+    const box=node('div','',cls);box.append(...items);return box;
+  }
+  function external(label,url) {
+    const link=node('a',label,'link');
+    link.href=url;link.target='_blank';link.rel='noopener noreferrer';return link;
+  }
+  function mobilePane(body) {
+    const code=qrCanvas();
+    const install=deviceButton('install-wordship','App install karein',async()=>{
+      const event=installEvent;
+      if (!event) return;
+      installEvent=null;install.hidden=true;
+      try { await event.prompt(); await event.userChoice; }
+      catch { notice('Browser ke menu se Install ya Add to Home Screen chunein.','modal-note'); }
+    },'primary');
+    install.hidden=!installEvent;
+    const here=matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    const copy=deviceButton('copy-app','Link copy karein',async()=>{
+      try {await navigator.clipboard.writeText(publicApp);notice('App ka link copy ho gaya.','modal-note');}
+      catch {
+        const range=document.createRange();range.selectNodeContents($('app-link'));
+        window.getSelection().removeAllRanges();window.getSelection().addRange(range);
+        notice('Link chuna gaya hai. Copy karein.','modal-note');
+      }
+    });
+    const link=external(publicApp,publicApp);link.id='app-link';
+    body.append(group('pair',
+      group('qr-card',code,button('QR image lein',()=>downloadPng('WORDSHIP-Mobile.png',code),'quiet')),
+      group('stack',node('p','WORDSHIP · Likho','kicker'),node('h3','Phone par kholein'),
+        node('p','Phone ke camera se QR scan karein aur link par tap karein. Pehli baar internet chahiye.'),
+        link,copy,node('p','QR mein sirf app ka link hai. Apne geet laane ke liye Backup kholein.','small'))),
+      group('paper-box stack',node('h3',here?'Is device par app khula hai':'Home Screen par rakhein'),install,
+        node('p','Android · Chrome ke ⋮ menu mein Install app ya Add to Home screen chunein.','small'),
+        node('p','iPhone · Safari → Share → Add to Home Screen → Add.','small'),
+        node('p','Pehle install karein, phir usi app mein backup laayein. Browser aur installed app ki local copies alag ho sakti hain.','small')));
+  }
+  function statusDevice(message,failed=false) {
+    deviceStatus=message;issue=failed;
+    const target=$('devices-open');
+    if (message) target.dataset.status=failed?'issue':'ok';
+    else delete target.dataset.status;
+    target.title=message;
+    const live=$('modal').open && $('device-status');
+    if (live) {live.textContent=message;live.classList.toggle('warning',failed);}
+    else if (failed) notice(message);
+  }
+  function fileName() {
+    const kind=matchMedia('(pointer: coarse)').matches?'Mobile':'Desktop';
+    return 'WORDSHIP-'+kind+'-'+new Date().toISOString().replace(/[:.]/g,'-')+'-'+Model.id().slice(-8)+'.json';
+  }
+  async function snapshotFile() {
+    if (recorderState || micPending) throw Error('Recording poori hone dein.');
+    if (!await flush()) throw Error('Pehle local save dobara karein. Local recovery ke liye Kaagaz kholein.');
+    const bundle=await collectLibrary();
+    if (!bundle.songs.length && !bundle.words.length && !bundle.archives.length) throw Error('Pehle geet ya shabd rakhein.');
+    return new File([JSON.stringify(bundle,null,2)],fileName(),{type:'application/json'});
+  }
+  function transferError(error) {
+    if (error.name==='AbortError') return 'Kaam radd hua.';
+    if (error.name==='NotAllowedError') return 'Permission nahi mili. File download karke Drive mein rakhein.';
+    if (error instanceof TypeError) return 'Connection nahi bana. Internet aur permissions jaanchein.';
+    return error.message || 'Backup poora nahi hua.';
+  }
+  async function shareBackup() {
+    try {
+      const file=await snapshotFile();
+      if (!confirmSize(file.size)) return;
+      if (navigator.canShare?.({files:[file]})) {
+        await navigator.share({files:[file],title:'WORDSHIP backup'});
+        statusDevice('File share ki gayi. Google Drive mein save hone ki jaanch karein.');
+      } else {
+        const link=node('a');link.href=URL.createObjectURL(file);link.download=file.name;
+        document.body.append(link);link.click();link.remove();
+        setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+        statusDevice('Download shuru hua. Drive → New → File upload mein yeh JSON chunein.');
+      }
+    } catch(e) {statusDevice(transferError(e),true);}
+  }
+  async function folderSave(dir,file) {
+    const handle=await dir.getFileHandle(file.name,{create:true});
+    const stream=await handle.createWritable();
+    try {await stream.write(file);await stream.close();}
+    catch(error){await stream.abort().catch(()=>{});throw error;}
+    const saved=await handle.getFile();
+    if (saved.size!==file.size || await saved.text()!==await file.text()) throw Error('Folder mein copy ki jaanch nahi hui.');
+  }
+  function scheduleDeviceBackup() {
+    clearTimeout(autoTimer);
+    if (!autoMode || uploading || changes===lastSavedChange) return;
+    const delay=Math.max(15000,lastWrite+120000-Date.now());
+    autoTimer=setTimeout(()=>writeDevice(true),delay);
+  }
+  function changedLocally(){changes++;scheduleDeviceBackup();}
+  function endConnection(message='Connection band hai. Purani copies surakshit hain.',failed=false) {
+    autoMode=false;clearTimeout(autoTimer);clearInterval(remoteTimer);
+    driveSession?.close();driveSession=null;folder=null;lastRemote='';lastSavedChange=-1;lastWrite=0;
+    statusDevice(message,failed);redrawBackup();
+  }
+  async function writeDevice(automatic=false) {
+    if (uploading || (!driveSession && !folder) || (automatic && !autoMode)) return;
+    if (automatic && (recorderState || micPending || document.hidden || (driveSession && !navigator.onLine))) {
+      statusDevice('Auto-backup rukaa hai. Is tab mein lautne ya online hone par dobara koshish hogi.',true);
+      scheduleDeviceBackup();return;
+    }
+    const revision=changes, cloud=driveSession, directory=folder;
+    uploading=true;
+    if ($('save-device')) $('save-device').disabled=true;
+    let success=false;
+    try {
+      const file=await snapshotFile();
+      if (cloud!==driveSession || directory!==folder || (automatic && !autoMode)) return;
+      if (file.size>=BACKUP_WARNING && automatic) {
+        autoMode=false;redrawBackup();
+        throw Error('Backup 25 MiB se bada hai. Auto-backup band hua. Size dekhkar khud backup lein.');
+      }
+      if (!confirmSize(file.size)) return;
+      statusDevice('Backup ban raha hai · '+sizeLabel(file.size));
+      if (cloud) {
+        const entry=await cloud.save(file);
+        if (driveSession!==cloud) return;
+        lastRemote=entry.id;
+      } else await folderSave(directory,file);
+      success=true;
+      lastSavedChange=revision;lastWrite=Date.now();
+      const stamp=new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'});
+      const note=(cloud?'Drive par verify hua':'Folder mein verify hua · Drive sync alag se jaanchein')+' · '+stamp+' · '+sizeLabel(file.size);
+      try {await Storage.put('meta',{id:'last-device-backup',value:note});} catch {}
+      if (revision===changes) await markBackupDone();
+      statusDevice(note+(revision!==changes?' · Naye badlav abhi baaki hain.':''));
+      if ($('device-last')) $('device-last').textContent=note;
+      if (cloud && $('remote-list')) refreshRemote();
+    } catch(e) {
+      if (driveSession===cloud && folder===directory) {
+        if (cloud && !cloud.valid()) endConnection('Drive session khatam hua. Dobara connect karein.',true);
+        else {
+          if (autoMode) {autoMode=false;redrawBackup();}
+          statusDevice(transferError(e)+' Local copy surakshit hai. Dobara backup lein.',true);
+        }
+      }
+    } finally {
+      uploading=false;
+      if ($('save-device')) $('save-device').disabled=false;
+      if (success) scheduleDeviceBackup();
+    }
+  }
+  async function refreshRemote(token='') {
+    const cloud=driveSession,box=$('remote-list');
+    if (!cloud || !box || box.dataset.busy==='yes') return;
+    box.dataset.busy='yes';
+    try {
+      const page=await cloud.list(token);
+      if (!box.isConnected || cloud!==driveSession) return;
+      if (!token) {
+        box.replaceChildren();lastRemote=page.files?.[0]?.id || '';
+        if (!lastRemote && !page.nextPageToken) box.append(node('p','Is app se banaya hua Drive backup abhi nahi mila.','small'));
+      }
+      box.querySelector('.more-drive')?.remove();
+      for (const item of page.files || []) {
+        const peek=button('Preview',async()=>{
+          if (!confirmSize(Number(item.size))) return;
+          peek.disabled=true;
+          try {
+            const data=await cloud.read(item);
+            if (cloud===driveSession && box.isConnected) previewImport(data);
+          } catch(e){statusDevice(transferError(e),true);}
+          finally {peek.disabled=false;}
+        });
+        box.append(group('backup-row',node('p',item.name+' · '+sizeLabel(Number(item.size))),peek));
+      }
+      if (page.nextPageToken) box.append(button('Aur purani copies',()=>refreshRemote(page.nextPageToken),'more-drive'));
+    } catch(e) {
+      if (cloud!==driveSession) return;
+      if (!cloud.valid()) endConnection('Drive session khatam hua. Dobara connect karein.',true);
+      else statusDevice(transferError(e),true);
+    } finally {box.dataset.busy='';}
+  }
+  async function checkDrive() {
+    const cloud=driveSession;
+    if (!cloud || document.hidden || !navigator.onLine || uploading) return;
+    if (!cloud.valid()) return endConnection('Drive session khatam hua. Dobara connect karein.',true);
+    if ($('modal').open && $('remote-list') && !$('remote-list').contains(document.activeElement)) return refreshRemote();
+    try {
+      const {files}=await cloud.list();
+      const newest=files?.[0]?.id;
+      if (cloud===driveSession && newest && newest!==lastRemote) {
+        lastRemote=newest;
+        statusDevice('Drive par naya backup mila. Backup mein preview dekhein.');
+        notice(deviceStatus);
+      }
+    } catch(e) {if (driveSession===cloud) statusDevice(transferError(e),true);}
+  }
+  function redrawBackup() {
+    if ($('backup-pane')?.isConnected && $('modal').open) showDevicePane('backup');
+  }
+  function deviceDetails(title,...items) {
+    const d=node('details','','panel');
+    d.append(node('summary',title),group('panel-body stack',...items));return d;
+  }
+  function driveSetup() {
+    const input=node('input');input.id='drive-client';input.value=clientId;
+    input.placeholder='…apps.googleusercontent.com';input.autocomplete='off';
+    const connect=deviceButton('connect-drive','Google sign-in tayyar karein',async()=>{
+      connect.disabled=true;
+      try {
+        if (!navigator.onLine) throw Error('Drive ke liye online aayein.');
+        if (!signIn || clientId!==input.value.trim()) {
+          const id=input.value.trim();
+          if (!id) {input.focus();throw Error('Neeche setup dekhein ya bina ID ke file transfer karein.');}
+          const api=await import('./drive.js');
+          signIn=await api.prepare(id);clientId=id;
+          try {localStorage.setItem('wordship.drive.client',clientId);} catch {}
+          connect.textContent='Google account chunein';
+          statusDevice('Ab Google account chunein. Login se koi geet upload nahi hota.');
+        } else {
+          const account=await signIn();
+          if (!connect.isConnected || !$('modal').open || folder || driveSession) {account.close();return;}
+          driveSession=account;
+          statusDevice('Google Drive juda hai. Backup ke liye “Abhi backup lein” dabayein.');
+          redrawBackup();
+          remoteTimer=setInterval(checkDrive,60000);
+        }
+      } catch(e) {statusDevice(transferError(e),true);}
+      finally {connect.disabled=false;}
+    },'primary');
+    if (signIn) connect.textContent='Google account chunein';
+    input.addEventListener('input',()=>{signIn=null;connect.textContent='Google sign-in tayyar karein';});
+    const setup=deviceDetails('Web Client ID kahaan milegi?',
+      external('Google Cloud Console kholein','https://console.cloud.google.com/'),
+      node('p','1. Project banayein. APIs & Services → Library mein Google Drive API enable karein.'),
+      node('p','2. Google Auth Platform → Branding mein app ka naam aur email bharein. Personal Gmail ke liye Audience → External chunein aur Testing mein apna email Test users mein jodein.'),
+      node('p','3. Data Access mein https://www.googleapis.com/auth/drive.file scope jodein. Clients → Create client → Web application chunein.'),
+      node('p','4. Authorized JavaScript origins mein ye origin rakhein, bina path ke.'),
+      node('code',location.origin,'text-block'),
+      node('p','5. Create dabayein. Dono devices par ek hi Client ID aur Google account istemaal karein. Client Secret ya password yahaan kabhi na daalein.'));
+    const details=deviceDetails('Google Drive se seedha jodein',
+      node('p','Google sign-in kholne par Google ki script load hogi. App sirf apni Drive files ke liye drive.file permission maangta hai. Login is tab tak rahega.','small'),
+      setup,field('Google Web Client ID',input),connect);
+    details.id='drive-setup';details.open=Boolean(clientId);
+    return details;
+  }
+  function backupPane(body) {
+    const note=node('p',deviceStatus,'sync-note');note.id='device-status';note.setAttribute('role','status');note.classList.toggle('warning',issue);
+    const last=node('p','','small');last.id='device-last';
+    Storage.read('meta','last-device-backup').then(r=>{if(r?.value && r.value!==deviceStatus)last.textContent='Pichhli jaanch · '+r.value;}).catch(()=>{});
+    const sizes=node('p','Size gin rahe hain…','small');sizes.id='device-size';
+    collectLibrary().then(bundle=>{
+      sizes.textContent='Poora backup · '+sizeLabel(new Blob([JSON.stringify(bundle,null,2)]).size)+' · '+bundle.songs.length+' geet';
+    }).catch(()=>{sizes.textContent='Size nahi mila. Local save jaanchein.';});
+    body.append(group('paper-box stack',node('p','Kaagaz · Dono devices','kicker'),
+      node('h3',driveSession?'Google Drive':folder?'Folder · '+folder.name:'Ek backup, dono devices'),
+      node('p','Har copy mein geet, khayaal, versions, audio aur AI history hain. Sirf apne private Drive mein rakhein.','small'),
+      sizes,note,last));
+    if (folder || driveSession) {
+      const auto=checkbox('Is tab mein auto-backup chalu rakhein',autoMode);
+      auto.input.id='auto-device';
+      auto.input.onchange=()=>{
+        autoMode=auto.input.checked;
+        if (autoMode) {lastSavedChange=-1;scheduleDeviceBackup();}
+        else clearTimeout(autoTimer);
+        statusDevice(autoMode?'Auto-backup chalu hai. Tab khula rakhein.':'Auto-backup band hai.');
+      };
+      const save=deviceButton('save-device','Abhi backup lein',()=>writeDevice(),'primary');
+      save.disabled=uploading;
+      body.append(group('stack',group('actions',save,button('Connection band karein',()=>endConnection())),
+        auto.wrap,node('p','15 second rukne par ek nayi file banegi. Agli copy kam se kam 2 minute baad. Puraana backup khud nahi mitega. Badi files ke liye khud backup lein.','small')));
+      if (driveSession) {
+        const list=node('div','','stack');list.id='remote-list';
+        body.append(group('actions',node('h3','Drive ki copies'),deviceButton('reload-drive','Refresh',()=>refreshRemote())),list);
+        refreshRemote();
+      }
+    } else {
+      if (window.showDirectoryPicker) {
+        body.append(group('stack',deviceButton('pick-directory','Drive ka synced folder chunein',async event=>{
+          const control=event.currentTarget;
+          try {
+            const dir=await window.showDirectoryPicker({mode:'readwrite',id:'wordship-backup'});
+            if (!control.isConnected || driveSession || !$('modal').open) return;
+            folder=dir;
+            statusDevice('Folder chuna gaya. Google Drive for desktop mein sync chalu hona chahiye.');
+            redrawBackup();
+          } catch(e) {if(e.name!=='AbortError') statusDevice(transferError(e),true);}
+        },'primary'),node('p','Desktop par Google Drive for desktop ke andar ek private folder chunein. Is tareeke mein Client ID nahi chahiye.','small')));
+      }
+      body.append(driveSetup());
+    }
+    const share=deviceButton('device-share',navigator.canShare?'Share / Drive mein rakhein':'Backup download karein',shareBackup);
+    const restore=deviceButton('device-restore','File se laayein',()=>$('import-file').click());
+    body.append(group('paper-box stack',node('h3','File se transfer'),
+      node('p','Phone par Share → Drive chunein. Agar Share na mile, JSON download karke Drive par upload karein. Doosre device par wahi file chunein.','small'),
+      group('actions',share,restore),
+      node('p','Preview ke baad hi geet judenge. Alag edits ki recovery copy banegi. Dono devices par likhai apne aap merge nahi hogi.','small'),
+      external('My Drive kholein','https://drive.google.com/drive/my-drive')));
+  }
+  function showDevicePane(tab) {
+    const content=$('devices-body');if (!content) return;
+    const mobile=tab==='mobile';
+    const b1=deviceButton('mobile-tab','Mobile aur QR',()=>showDevicePane('mobile'));
+    const b2=deviceButton('backup-tab','Backup aur Drive',()=>showDevicePane('backup'));
+    b1.setAttribute('aria-pressed',String(mobile));b2.setAttribute('aria-pressed',String(!mobile));
+    const pane=node('div','','stack');pane.id=tab+'-pane';
+    content.replaceChildren(group('device-tabs',b1,b2),pane);
+    (mobile?mobilePane:backupPane)(pane);
+    $('modal').scrollTop=0;
+    (mobile?b1:b2).focus({preventScroll:true});
+    notice('','modal-note');
+  }
+  function openDevices(tab) {
+    const host=openModal('Mobile aur backup');
+    const content=node('div');content.id='devices-body';host.append(content);
+    showDevicePane(tab);
+  }
+  window.addEventListener('online',()=>{scheduleDeviceBackup();checkDrive();});
+  document.addEventListener('visibilitychange',()=>{
+    if (!document.hidden) {scheduleDeviceBackup();checkDrive();}
+  });
+
   function events() {
+    on('devices-open',()=>openDevices(issue || driveSession || folder ? 'backup':'mobile'));
+    on('paper-drive',()=>openDevices('backup'));
+    on('banner-drive',()=>openDevices('backup'));
+
     on('app-back',previousScreen);
     on('dialog-back',()=>{
       const last = dialogScreens.pop();
@@ -7753,7 +8402,7 @@ host.ready({
     on('workbook-tests',()=>showPractice('tests'));
     on('workbook-taal',()=>showPractice('kaafiya'));
     on('return-desk',()=>openView('write'));
-    bind('research-section','change',()=>showPractice($('research-section').value));
+
     document.querySelectorAll('[data-practice]').forEach(b=>b.addEventListener('click',()=>showPractice(b.dataset.practice)));
     document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>b.dataset.view==='practice'?showPractice():openView(b.dataset.view)));
     on('new-song',newSong);
@@ -7766,6 +8415,9 @@ host.ready({
     on('nav-aur-tools',toggleAurTools);
     on('rail-aur-btn',toggleAurTools);
     on('close-modal',()=>$('modal').close());
+    bind('modal','close',()=>{
+      if ($('devices-body')) $('modal-body').replaceChildren();
+    });
     on('choose-thought',()=>flow('thought','first-thought'));
     on('choose-line',()=>flow('write','draft'));
     on('guide-thought',()=>song.thought.trim() ? flow('guide','first-answer') : notice('Pehle apne Khayaal mein kuch likhein, ya seedha Likho kholein.'));
@@ -7866,7 +8518,7 @@ host.ready({
     on('open-versions',openVersions);
     on('export-txt',()=>exportSongTxt(song));
     on('print-song',()=>printSong(song));
-    window.addEventListener('beforeprint',()=>populatePrintSheet(song));
+    window.addEventListener('beforeprint',()=>populatePrintSheet(printing || song));
     on('focus-mode',()=>setFocusMode(!document.body.classList.contains('focus-mode')));
     on('exit-focus',()=>setFocusMode(false));
     window.addEventListener('keydown',event=>{
@@ -7882,6 +8534,7 @@ host.ready({
       visibility('revise-text',true);
       visibility('revise-prompt',true);
     });
+    bind('ai-picker','toggle',refreshAIPicker);
     on('read-reviews',reviewHistory);
     on('draft-lookup',()=>{
       $('word-search').value=selected() || Craft.finalWord(currentLine());
@@ -7891,11 +8544,16 @@ host.ready({
     on('fill-rhyme',fillRhyme);
     on('check-rhyme',showRhyme);
     on('suggest-rhyme',suggestRhyme);
+    bind('rhyme-a','keydown',e=>{ if(e.key==='Enter' && !e.isComposing) suggestRhyme(); });
     on('check-meter',showMatra);
     bind('song-search','input',renderPaper);
     bind('word-search','input',renderWords);
     on('import-kosh',importKoshModal);
     on('add-word',()=>editWord());
+    on('export-light',()=>exportLibrary(false,true));
+    document.querySelector('.backup-panel').addEventListener('toggle',event=>{
+      if(event.target.open) exportLibrary(false,false,true);
+    });
     on('export-library',()=>exportLibrary(false));
     on('choose-backup-file',()=>exportLibrary(true));
     on('banner-backup-now',()=>exportLibrary(false));
@@ -7914,9 +8572,15 @@ host.ready({
     bind('file-input','change',async ()=>{
       const file=$('file-input').files[0];
       if (!file) return;
-      if (file.size > 25*1024*1024) { notice('Is app mein 25 MB tak ki JSON file laa sakte hain.'); return; }
+      if (!confirmSize(file.size)) return;
       try { previewImport(JSON.parse(await file.text())); }
-      catch { notice('JSON file padhi nahi ja saki. WORDSHIP backup chunein.'); }
+      catch { notice('JSON file padhi nahi ja saki. WORDSHIP backup chunein.', $('modal').open?'modal-note':'message'); }
+    });
+    on('toggle-ai',()=>{
+      aiSettings.disabled=!aiSettings.disabled;
+      saveMetaRecord(aiSettings);
+      syncAI();
+      refreshAIPicker();
     });
     on('theme',async ()=>{
       const mode=document.documentElement.dataset.theme==='night'?'day':'night';
@@ -7949,6 +8613,7 @@ host.ready({
       hasSavedSongs=saved.length>0;
       renderOnboardingGate();
       if (Model.isRecord(aiSetRec)) aiSettings = { ...aiSettings, ...aiSetRec };
+      syncAI();
       if (Model.isRecord(aiTplRec?.templates)) aiTemplates = { id: 'ai-templates', templates: { ...Craft.DEFAULT_TEMPLATES, ...aiTplRec.templates } };
       backupMeta=Model.isRecord(backupRecord)?backupRecord:null;
       if (hasSavedSongs && !backupMeta?.lastBackupAt && !backupMeta?.trackingSince) {
@@ -7964,7 +8629,7 @@ host.ready({
       activate(record || Model.make({flow: Model.isFirstRun(saved) ? 'choose' : 'write'}));
       const legacy=oldBrowserBackup();
       visibility('legacy-import',Boolean(legacy.lines?.length || legacy.kosh || legacy.sessions?.length));
-      if (/^#ws=/.test(location.hash)) await showPractice('profile');
+
       if (recovered) notice('Pichhli likhai ke unsaved changes Kaagaz mein recover hue.');
       else if (kind==='file') notice('File mode mein save browser par depend karta hai. Regular backup lein.');
     } catch (error) {
@@ -7980,7 +8645,9 @@ host.ready({
         waitingWorker = worker;
         visibility('sw-update-banner', true);
       };
-      on('sw-refresh-now', () => {
+      on('sw-refresh-now', async () => {
+        if (recorderState || micPending) { notice('Update se pehle recording poori karein.'); return; }
+        if (!await flush()) return;
         reloadingForUpdate = true;
         if (waitingWorker) waitingWorker.postMessage({ type: 'SKIP_WAITING' });
         else location.reload();

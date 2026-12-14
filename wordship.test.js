@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const ROOT = path.resolve(__dirname, '..');
+const ROOT = __dirname;
 const HTML_PATH = path.join(ROOT, 'index.html');
 const html = fs.readFileSync(HTML_PATH, 'utf8');
 
@@ -142,7 +142,7 @@ test('Baseline: Prosody Section 9 golden pairs and syllable/matra counts match',
   }
 });
 
-test('Baseline: Zero network calls in app code', () => {
+test('Baseline: Zero network calls in core app code', () => {
   assert.equal((html.match(/\bfetch\s*\(/g) || []).length, 0);
   assert.equal((html.match(/XMLHttpRequest/g) || []).length, 0);
   assert.equal((html.match(/WebSocket/g) || []).length, 0);
@@ -317,7 +317,7 @@ test('P2: PWA manifest, valid PNG icons, and sw.js cache-first same-origin lifec
   let installPromise;
   listeners.install({ waitUntil(p) { installPromise = p; } });
   await installPromise;
-  assert.ok(stores.get('wordship-v2.1-1').has('./index.html'));
+  assert.ok(stores.get('wordship:https://wordship.local/:' + swSource.match(/const REVISION = '([a-f0-9]+)'/)[1]).has('./index.html'));
 
   let activatePromise;
   listeners.activate({ waitUntil(p) { activatePromise = p; } });
@@ -839,7 +839,7 @@ test('P7: Model.isFirstRun, Aur tools disclosure, plain glosses, and start flow 
 });
 
 test('P10: lint-data finds 0 hard errors, 0 Bol-chaal typos, 0 broken DATA cross-references', () => {
-  const { analyzeData } = require('../scripts/lint-data.js');
+  const { analyzeData } = require('./lint-data.js');
   const report = analyzeData();
   assert.equal(report.totals.legacyWords, 712);
   assert.equal(report.totals.dataWords, 69);
@@ -870,4 +870,64 @@ test('P9 & R5-R6: Shared Craft.matchRhymeWord unifies outer/inner rhyme lookup a
   assert.equal(/\bconst saveKosh\b/.test(html), false, 'R6 dead saveKosh must be removed');
   assert.equal(/\bsaveKaagazStore\b/.test(html), false, 'R6 dead saveKaagazStore must be removed');
   assert.equal(/localStorage\.setItem\(\s*['"]wordship_(?:kaagaz|kosh)['"]/.test(html), false, 'Direct unprefixed localStorage shadow writes must not exist');
+});
+
+test('2.2: data URL aliases, repeat import and independent memo conflicts',()=>{
+  const a='data:audio/webm;base64,QQ==', b='data:audio/webm;base64,Qg==';
+  for(const data of [{kind:'likho',songs:[{text:'A'}]},{kind:'kaagaz',lines:[{text:'A'}]},
+                      {kind:'library',format:'wordship-2',songs:[{draft:'A'}]}]){
+    data.app='WORDSHIP';
+    const row=(data.songs||data.lines)[0];
+    row.voiceMemos=[{id:'x',audio:a},{id:'x',audio:a}];
+    row.audioMemo={id:'x',dataUrl:b};
+    const read=()=>Model.parseBackup(data).songs[0];
+    const song=read();
+    assert.deepEqual([...song.voiceMemos.map(m=>m.audio)],[a,b]);
+    assert.notEqual(song.voiceMemos[0].id,song.voiceMemos[1].id);
+    assert.equal(Model.importChoice(song,read()).status,'same');
+    row.audioMemo=a;
+    assert.equal(read().voiceMemos.length,1);
+  }
+});
+
+test('2.2: all task packets enforce consent, including computed facts and custom templates',()=>{
+ const ctx={songId:'here',draft:'HiddenDraft HiddenHook',mukhda:'HiddenHook',selection:'HiddenSelection HiddenSelection',
+   currentLine:'HiddenLine',thought:'HiddenThought',moods:['HiddenMood'],voice:'HiddenVoice',targetMatra:3,
+   songs:[{id:'here',draft:'HiddenOlder HiddenOlder'},{draft:'Ravi Ravi'}]};
+ for(const task of Object.keys(Craft.SECTION5_TASKS)){
+  for(const opt of [{},{compact:true},{template:'Ravi {draft} {selection} {thought} {facts} {voice} {mood}'}]){
+   const opts={...opt,includeSelection:false,includeStyle:true,redactions:'Ravi',avoidWords:'Ravi',draft:ctx.draft,thought:ctx.thought};
+   const packet=Craft.buildAIPacket(task,ctx,opts).packet;
+   assert.doesNotMatch(packet,/hidden|ravi/i);
+   const allowed=Craft.buildAIPacket(task,{...ctx,selection:'Ravi Ravi अनुमति'}, {...opts,includeSelection:true}).packet;
+   assert.match(allowed,/अनुमति/);assert.doesNotMatch(allowed,/hidden|ravi/i);
+   const thought=Craft.buildAIPacket(task,ctx,{...opts,includeThought:true}).packet;
+   assert.match(thought,/HiddenThought/);assert.doesNotMatch(thought,/HiddenDraft|HiddenHook|HiddenSelection|HiddenLine|Ravi/i);
+  }
+ }
+});
+test('2.2: repaired replies retain raw text and reviews require matching source and identifiers',()=>{
+ const req={kind:'critique-selection',id:'abc',payload:{passage:'रात बाकी है'}};
+ for(const raw of ['{“quote”:“रात”,“observation”:“ठीक”,}', '१. उद्धरण: रात\n२. टिप्पणी: ठीक','{"quote":"रात","observation":"a,}"}']){
+   const r=Craft.parseAIReply(raw,req);assert.equal(r.raw,raw);assert.equal(r.verified,true,raw);
+ }
+ for(const raw of ['{"request":"wrong","quote":"रात","observation":"ok"}','{"quote":"रात","kind":"ideas","question":"?"}',
+   '{"quote":"fake","question":"?"}','{"quote":"रात","question":"?"} {"quote":"रात"}','{"quote":"रात",,}']){
+   assert.equal(Craft.parseAIReply(raw,req).verified,false);
+ }
+});
+test('2.2: offline cache revision matches shipped assets',()=>require('./revision.js'));
+
+test('2.3: QR is local, Drive is opt-in and backup files are append-only', () => {
+  const drive = fs.readFileSync(path.join(ROOT, 'drive.js'), 'utf8');
+  const qr = html.slice(html.indexOf('function qrCanvas()'),html.indexOf('function deviceButton('));
+  assert.match(qr,/code.addData\(publicApp/);
+  assert.doesNotMatch(qr,/location|song|payload|profile|token/);
+  assert.ok(html.includes("const publicApp = 'https://annuurag.github.io/wordship-app/'"));
+  assert.equal(html.includes('accounts.google.com/gsi/client'),false);
+  assert.match(drive,/https:\/\/www.googleapis.com\/auth\/drive\.file'/);
+  assert.doesNotMatch(drive,/localStorage|sessionStorage|client_secret|method:\s*['"](DELETE|PATCH)/);
+  assert.match(drive,/sha256Checksum!==sha/);
+  assert.ok(html.includes('autoMode=false'));
+  assert.match(drive,/controller.abort\(\)/);
 });
